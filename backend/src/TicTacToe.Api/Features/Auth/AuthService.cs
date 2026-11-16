@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using TicTacToe.Api.Common.Errors;
 using TicTacToe.Api.Common.Security;
 using TicTacToe.Api.Data;
@@ -47,10 +46,7 @@ public class AuthService(
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException
-                                           {
-                                               SqlState: PostgresErrorCodes.UniqueViolation
-                                           })
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
             // Concurrent registration with the same username: the unique index decides.
             throw new ConflictException("Username is already taken.");

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TicTacToe.Api.Common.Errors;
@@ -5,6 +6,9 @@ using TicTacToe.Api.Common.Security;
 using TicTacToe.Api.Data;
 using TicTacToe.Api.Domain.Entities;
 using TicTacToe.Api.Features.Auth;
+using TicTacToe.Api.Features.Games;
+using TicTacToe.Api.Features.History;
+using TicTacToe.Api.Features.Profile;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,11 +22,16 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddJwtAuthentication();
 
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<GameService>();
+builder.Services.AddScoped<HistoryService>();
+builder.Services.AddScoped<ProfileService>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    // Enums as strings in JSON ("XWon", not 1).
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
 var app = builder.Build();

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using TicTacToe.Api.Domain;
 
 namespace TicTacToe.Api.Common.Errors;
 
@@ -10,12 +11,21 @@ public class AppExceptionHandler(IProblemDetailsService problemDetailsService) :
         Exception exception,
         CancellationToken cancellationToken)
     {
-        if (exception is not AppException appException)
+        (int StatusCode, string Title)? mapping = exception switch
+        {
+            AppException app => (app.StatusCode, app.Title),
+            // Valid request that conflicts with the current game state.
+            GameRuleException => (StatusCodes.Status409Conflict, "Invalid move"),
+            _ => null
+        };
+
+        if (mapping is null)
         {
             return false;
         }
 
-        httpContext.Response.StatusCode = appException.StatusCode;
+        var (statusCode, title) = mapping.Value;
+        httpContext.Response.StatusCode = statusCode;
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
@@ -23,9 +33,9 @@ public class AppExceptionHandler(IProblemDetailsService problemDetailsService) :
             Exception = exception,
             ProblemDetails = new ProblemDetails
             {
-                Status = appException.StatusCode,
-                Title = appException.Title,
-                Detail = appException.Message
+                Status = statusCode,
+                Title = title,
+                Detail = exception.Message
             }
         });
     }

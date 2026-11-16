@@ -20,7 +20,12 @@ Web application for playing Tic Tac Toe with user accounts, game sessions and ga
 
 ```
 backend/             .NET solution
-  src/TicTacToe.Api/   Web API: Domain (entities), Data (DbContext, EF configurations, migrations)
+  src/TicTacToe.Api/   Web API
+    Domain/            entities and game rules (no dependencies on HTTP or the database)
+    Data/              DbContext, EF configurations, migrations
+    Features/          Auth, Games, History, Profile: controller + service + contracts per feature
+    Common/            error handling, JWT, shared types
+  tests/TicTacToe.Api.Tests/   unit tests for game rules
 frontend/            React application
 docker-compose.yml   PostgreSQL for local development
 .env.example         Example environment variables for docker-compose
@@ -92,8 +97,29 @@ All endpoints except `register` and `login` require the header `Authorization: B
 | POST   | `/api/auth/login`    | Get an access token                                 |
 | POST   | `/api/auth/logout`   | Revoke the current access token                     |
 | GET    | `/api/auth/me`       | Current user                                        |
+| POST   | `/api/games`                | Start a new game                                          |
+| GET    | `/api/games/{id}`           | Game state with all moves (also used to replay a finished game) |
+| POST   | `/api/games/{id}/moves`     | Make a move: `{ "position": 0..8 }`                       |
+| GET    | `/api/history?page=1&pageSize=10` | Finished games of the current user, newest first    |
+| GET    | `/api/profile`              | Profile with statistics (wins / losses / draws)           |
+| PUT    | `/api/profile`              | Update profile: `{ "displayName": "..." }`                |
 
 Errors are returned as [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) JSON.
+
+#### Game rules
+
+- Board cells are numbered `0..8` row by row, starting from the top-left corner.
+- The logged-in user plays **X** and moves first; in hotseat mode **O** is the second player at the same screen.
+  Profile statistics are counted for X: X won is a win, O won is a loss.
+- All rules are enforced by the server: whose turn it is, occupied cells, finished games, win and draw detection.
+  An invalid move returns `409 Conflict`.
+
+### Tests
+
+```bash
+cd backend
+dotnet test
+```
 
 ### 3. Frontend
 
