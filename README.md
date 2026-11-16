@@ -72,8 +72,28 @@ dotnet run --project src/TicTacToe.Api
 
 The API listens on `http://localhost:5080`.
 
-The connection string is in `backend/src/TicTacToe.Api/appsettings.Development.json`
-(`ConnectionStrings:Default`). It can be overridden with the environment variable `ConnectionStrings__Default`.
+Development settings are in `backend/src/TicTacToe.Api/appsettings.Development.json`:
+
+| Setting                     | Environment variable          | Description                                   |
+|-----------------------------|-------------------------------|-----------------------------------------------|
+| `ConnectionStrings:Default` | `ConnectionStrings__Default`  | PostgreSQL connection string                  |
+| `Jwt:Key`                   | `Jwt__Key`                    | JWT signing key, at least 32 characters       |
+
+The values in `appsettings.Development.json` are for local development only. In any other environment
+`Jwt:Key` must be provided via an environment variable; the API refuses to start without it.
+
+#### API endpoints
+
+All endpoints except `register` and `login` require the header `Authorization: Bearer <accessToken>`.
+
+| Method | Path                 | Description                                         |
+|--------|----------------------|-----------------------------------------------------|
+| POST   | `/api/auth/register` | Create an account and get an access token           |
+| POST   | `/api/auth/login`    | Get an access token                                 |
+| POST   | `/api/auth/logout`   | Revoke the current access token                     |
+| GET    | `/api/auth/me`       | Current user                                        |
+
+Errors are returned as [ProblemDetails](https://www.rfc-editor.org/rfc/rfc9457) JSON.
 
 ### 3. Frontend
 

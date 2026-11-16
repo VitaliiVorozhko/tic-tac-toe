@@ -107,6 +107,22 @@ namespace TicTacToe.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TicTacToe.Api.Domain.Entities.RevokedToken", b =>
+                {
+                    b.Property<string>("Jti")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Jti");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("RevokedTokens");
+                });
+
             modelBuilder.Entity("TicTacToe.Api.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
