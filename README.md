@@ -19,7 +19,8 @@ Web application for playing Tic Tac Toe with user accounts, game sessions and ga
 ## Repository structure
 
 ```
-backend/             .NET solution (Web API)
+backend/             .NET solution
+  src/TicTacToe.Api/   Web API: Domain (entities), Data (DbContext, EF configurations, migrations)
 frontend/            React application
 docker-compose.yml   PostgreSQL for local development
 .env.example         Example environment variables for docker-compose
@@ -62,7 +63,17 @@ Default connection parameters:
 
 ### 2. Backend
 
-_TBD_
+```bash
+cd backend
+dotnet tool restore                                            # installs dotnet-ef from the local tool manifest
+dotnet ef database update --project src/TicTacToe.Api          # creates / updates the database schema
+dotnet run --project src/TicTacToe.Api
+```
+
+The API listens on `http://localhost:5080`.
+
+The connection string is in `backend/src/TicTacToe.Api/appsettings.Development.json`
+(`ConnectionStrings:Default`). It can be overridden with the environment variable `ConnectionStrings__Default`.
 
 ### 3. Frontend
 
