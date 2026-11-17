@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { App as AntApp, ConfigProvider } from 'antd'
 import { queryClient, tokenStorage } from '@/shared/api'
+import { useButtonClickSound } from '@/shared/sound'
 import { AppThemeContext, appThemes, useResolvedThemeId, type AppTheme } from '@/shared/theme'
 
 interface AppProvidersProps {
@@ -10,6 +11,7 @@ interface AppProvidersProps {
 
 export function AppProviders({ children }: AppProvidersProps) {
   useClearCacheOnLogout()
+  useButtonClickSound()
   const theme = appThemes[useResolvedThemeId()]
   usePageBackground(theme)
 

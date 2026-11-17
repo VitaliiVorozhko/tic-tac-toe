@@ -9,7 +9,15 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Flex, Grid, Result, Skeleton, Slider, Space, Typography } from 'antd'
 import { Link, useParams } from 'react-router'
-import { Board, GameResultTag, gameQueries, getBoardAtStep, getGameStatusText, type Game } from '@/entities/game'
+import {
+  Board,
+  GameResultTag,
+  describeMove,
+  gameQueries,
+  getBoardAtStep,
+  getGameStatusText,
+  type Game,
+} from '@/entities/game'
 import { getErrorMessage, isApiError } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { formatDateTime } from '@/shared/lib'
@@ -89,12 +97,13 @@ function Replay({ game }: { game: Game }) {
               <Typography.Text type="secondary">
                 Move {step} of {totalSteps}
               </Typography.Text>
-              <PageTitle level={3} style={{ margin: 0 }}>
+              {/* nowrap: every variant is short enough for one line, so the panel never changes height between moves. */}
+              <PageTitle level={3} style={{ margin: 0, whiteSpace: 'nowrap' }}>
                 {step === 0
                   ? 'Empty board'
                   : isFinalStep
                     ? getGameStatusText(game)
-                    : `${lastMove?.symbol} took ${describeCell(lastMove!.position)}`}
+                    : describeMove(lastMove!)}
               </PageTitle>
             </div>
 
@@ -116,7 +125,7 @@ function Replay({ game }: { game: Game }) {
                   style={{ justifyContent: 'flex-start' }}
                   onClick={() => setStep(move.order)}
                 >
-                  {move.order}. {move.symbol} → {describeCell(move.position)}
+                  {move.order}. {describeMove(move)}
                 </Button>
               ))}
             </Flex>
@@ -125,8 +134,4 @@ function Replay({ game }: { game: Game }) {
       </Flex>
     </Flex>
   )
-}
-
-function describeCell(position: number): string {
-  return `row ${Math.floor(position / 3) + 1}, column ${(position % 3) + 1}`
 }

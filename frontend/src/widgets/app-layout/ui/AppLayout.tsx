@@ -6,8 +6,10 @@ import { Link, useLocation } from 'react-router'
 import { useCurrentUser } from '@/entities/session'
 import { LogoutButton } from '@/features/logout'
 import { ThemeSwitcher } from '@/features/switch-theme'
+import { SoundToggle } from '@/features/toggle-sound'
 import { routes } from '@/shared/config'
 import { Brand } from '@/shared/ui'
+import styles from './AppLayout.module.css'
 import { MobileTabBar, TAB_BAR_HEIGHT } from './MobileTabBar'
 
 const navItems = [
@@ -61,6 +63,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
               <Typography.Text>{user.displayName}</Typography.Text>
             </Link>
           )}
+          <SoundToggle />
           <ThemeSwitcher />
           <LogoutButton compact={isMobile} />
         </Space>
@@ -75,7 +78,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
           padding: isMobile ? `16px 16px calc(${TAB_BAR_HEIGHT + 24}px + env(safe-area-inset-bottom))` : '32px 24px',
         }}
       >
-        {children}
+        {/* A new key on every route remounts the wrapper, which replays its CSS enter animation. */}
+        <div key={pathname} className={styles.page}>
+          {children}
+        </div>
       </Layout.Content>
 
       {isMobile && <MobileTabBar items={navItems} selectedPath={selectedPath} />}

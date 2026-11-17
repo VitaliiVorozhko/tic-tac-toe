@@ -10,6 +10,6 @@ export type {
   PagedResult,
 } from './model/types'
 export { gameApi, gameQueries } from './api/game-api'
-export { getGameStatusText, getBoardAtStep } from './lib/game-view'
+export { getGameStatusText, getBoardAtStep, describeMove } from './lib/game-view'
 export { Board } from './ui/Board'
 export { GameResultTag } from './ui/GameResultTag'

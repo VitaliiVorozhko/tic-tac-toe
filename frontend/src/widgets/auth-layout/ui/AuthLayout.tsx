@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Card, Col, Flex, Grid, Row, Typography } from 'antd'
 import { Board, type Cell } from '@/entities/game'
 import { ThemeSwitcher } from '@/features/switch-theme'
+import { SoundToggle } from '@/features/toggle-sound'
 import { Brand, PageTitle } from '@/shared/ui'
 
 const SAMPLE_BOARD: Cell[] = ['X', 'O', null, 'O', 'X', null, null, null, 'X']
@@ -19,7 +20,8 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
 
   return (
     <Flex vertical style={{ minHeight: '100vh', padding: isMobile ? 16 : 24, boxSizing: 'border-box' }}>
-      <Flex justify="flex-end">
+      <Flex justify="flex-end" gap={4}>
+        <SoundToggle />
         <ThemeSwitcher />
       </Flex>
 

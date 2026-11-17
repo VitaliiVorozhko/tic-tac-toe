@@ -1,4 +1,6 @@
 .board {
+  /* The win line and sparkles are positioned against the board. */
+  position: relative;
   display: grid;
   /* Fixed rows: otherwise an empty row is shorter than a filled one. */
   grid-template-columns: repeat(3, 1fr);
@@ -13,6 +15,7 @@
 }
 
 .cell {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -24,7 +27,10 @@
   line-height: 1;
   background: var(--board-cell-bg);
   cursor: default;
-  transition: background-color 0.15s;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
 }
 
 .clickable {
@@ -33,6 +39,11 @@
 
 .clickable:hover {
   background: var(--board-cell-hover);
+}
+
+/* A short "press": the cell gives in a little under the finger. */
+.clickable:active {
+  transform: scale(0.95);
 }
 
 .cell:focus-visible {
@@ -51,12 +62,144 @@
 .winning {
   background: var(--board-win-bg);
   box-shadow: inset 0 0 0 3px var(--board-win-border);
+  /* The highlight arrives right after the win line is drawn. */
+  animation: win-cell 0.5s ease 0.35s backwards;
 }
 
 .last {
   outline: 3px dashed var(--board-last);
   outline-offset: -10px;
 }
+
+/* ---------- Symbols ---------- */
+
+.mark {
+  display: block;
+  pointer-events: none;
+}
+
+/* The faint "where would my move go" preview. Only for real mice: on touch screens hover sticks. */
+.ghost {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+@media (hover: hover) {
+  .clickable:hover .ghost {
+    opacity: 0.16;
+  }
+}
+
+/* Notebook: pen strokes. stroke-dasharray 1 + pathLength 1 = "one dash as long as the whole path";
+   moving the dash offset from 1 to 0 reveals the stroke from its start, like ink from a pen. */
+.pen {
+  width: 64%;
+  height: 64%;
+  overflow: visible;
+}
+
+.stroke {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.fresh .stroke {
+  animation: pen-draw 0.26s ease-in-out backwards;
+}
+
+.fresh .second {
+  animation-delay: 0.2s;
+}
+
+.fresh .circle {
+  animation-duration: 0.45s;
+}
+
+/* Evening: the symbol softly sinks into the cushion. */
+.cushion .fresh {
+  animation: soft-appear 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.15) backwards;
+}
+
+/* ---------- Win line and finale ---------- */
+
+.overlay {
+  position: absolute;
+  /* An absolutely positioned grid child covers the grid area, i.e. the cells without the frame padding. */
+  grid-area: 1 / 1 / -1 / -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.winLine {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: pen-draw 0.45s ease-out 0.15s backwards;
+}
+
+.notebook .winLine {
+  stroke-width: 0.075;
+  opacity: 0.85;
+}
+
+.cushion .winLine {
+  stroke: var(--board-win-border);
+  stroke-width: 0.06;
+  filter: drop-shadow(0 0 0.06px var(--board-win-border));
+  opacity: 0.9;
+}
+
+/* Win: the winning symbols nod once. */
+.celebrate .winning {
+  animation:
+    win-cell 0.5s ease 0.35s backwards,
+    win-nod 0.6s ease-in-out 0.7s;
+}
+
+.sparkle {
+  position: absolute;
+  translate: -50% -50%;
+  font-size: 7cqi;
+  line-height: 1;
+  opacity: 0;
+  animation: sparkle-rise 1.3s ease-out forwards;
+}
+
+.notebook .sparkle {
+  color: #e0a63b;
+}
+
+/* Evening: fireflies instead of stars. */
+.cushion .sparkle {
+  width: 2.2cqi;
+  height: 2.2cqi;
+  font-size: 0;
+  border-radius: 50%;
+  background: #f4c46a;
+  box-shadow: 0 0 2cqi 0.6cqi rgba(244, 196, 106, 0.55);
+}
+
+/* Draw: nobody won, the board gives a small shrug and the symbols step back. */
+.drawFinale {
+  animation: shrug 0.8s ease-in-out 0.25s;
+}
+
+.drawFinale .mark:not(.ghost) {
+  opacity: 0.5;
+  transition: opacity 0.6s ease 0.4s;
+}
+
+/* ---------- Themes ---------- */
 
 /* Notebook: a grid drawn in pen on squared paper, symbols in handwriting. */
 .notebook {
@@ -91,6 +234,90 @@
   border-radius: 20px;
 }
 
+/* A cushion lifts a little under the cursor. */
+@media (hover: hover) {
+  .cushion .clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+  }
+}
+
+.cushion .clickable:active {
+  transform: translateY(0) scale(0.95);
+  box-shadow: none;
+}
+
 .cushion .last {
   outline-style: solid;
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes pen-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes soft-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(4px);
+  }
+}
+
+@keyframes win-cell {
+  from {
+    background: var(--board-cell-bg);
+    box-shadow: inset 0 0 0 3px transparent;
+  }
+}
+
+@keyframes win-nod {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes sparkle-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(0.7);
+  }
+}
+
+@keyframes shrug {
+  30% {
+    transform: rotate(-1.2deg);
+  }
+  65% {
+    transform: rotate(1deg);
+  }
+}
+
+/* Users who asked the OS for less motion get the final state at once: no drawing, no movement. */
+@media (prefers-reduced-motion: reduce) {
+  .board,
+  .board * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .sparkle {
+    display: none;
+  }
+
+  .clickable:active,
+  .cushion .clickable:hover {
+    transform: none;
+  }
 }
