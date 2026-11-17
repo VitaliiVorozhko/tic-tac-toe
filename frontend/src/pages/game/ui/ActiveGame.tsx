@@ -1,0 +1,100 @@
+import { useQuery } from '@tanstack/react-query'
+import { Badge, Button, Card, Flex, Result, Skeleton, Space, Typography } from 'antd'
+import { Link } from 'react-router'
+import { GameResultTag, gameQueries, getGameStatusText, type Game, type PlayerSymbol } from '@/entities/game'
+import { useCurrentUser } from '@/entities/session'
+import { NewGameButton } from '@/features/create-game'
+import { PlayableBoard } from '@/features/make-move'
+import { getErrorMessage, isApiError } from '@/shared/api'
+import { routes } from '@/shared/config'
+
+export function ActiveGame({ gameId }: { gameId: string }) {
+  const { data: game, error, isPending, refetch } = useQuery(gameQueries.detail(gameId))
+
+  if (isPending) {
+    return <Skeleton active paragraph={{ rows: 8 }} />
+  }
+
+  if (error) {
+    if (isApiError(error) && error.status === 404) {
+      return (
+        <Result
+          status="404"
+          title="Game not found"
+          subTitle="It does not exist or belongs to another user."
+          extra={<NewGameButton />}
+        />
+      )
+    }
+    return (
+      <Result
+        status="error"
+        title="Could not load the game"
+        subTitle={getErrorMessage(error)}
+        extra={<Button onClick={() => refetch()}>Try again</Button>}
+      />
+    )
+  }
+
+  return (
+    <Flex wrap gap={32} align="flex-start" justify="center">
+      <PlayableBoard game={game} />
+      <GameInfo game={game} />
+    </Flex>
+  )
+}
+
+function GameInfo({ game }: { game: Game }) {
+  const { data: user } = useCurrentUser()
+  const isFinished = game.status !== 'InProgress'
+
+  return (
+    <Card style={{ width: 300 }}>
+      <Flex vertical gap={16}>
+        <div>
+          <Typography.Text type="secondary">{isFinished ? 'Game over' : 'Now playing'}</Typography.Text>
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            {getGameStatusText(game)}
+          </Typography.Title>
+        </div>
+
+        <Flex vertical gap={8}>
+          <PlayerRow symbol="X" name={user ? `${user.displayName} (you)` : 'You'} game={game} />
+          <PlayerRow symbol="O" name="Guest" game={game} />
+        </Flex>
+
+        <Typography.Text type="secondary">Moves made: {game.moves.length} of 9</Typography.Text>
+
+        {isFinished && game.result && (
+          <Flex vertical gap={12}>
+            <Space>
+              Result: <GameResultTag result={game.result} />
+            </Space>
+            <Space wrap>
+              <NewGameButton>Play again</NewGameButton>
+              <Link to={routes.historyGame(game.id)}>
+                <Button>Replay moves</Button>
+              </Link>
+            </Space>
+          </Flex>
+        )}
+      </Flex>
+    </Card>
+  )
+}
+
+function PlayerRow({ symbol, name, game }: { symbol: PlayerSymbol; name: string; game: Game }) {
+  const isTurn = game.status === 'InProgress' && game.currentTurn === symbol
+
+  return (
+    <Flex justify="space-between" align="center">
+      <Space>
+        <Typography.Text strong style={{ fontSize: 18, width: 20, display: 'inline-block' }}>
+          {symbol}
+        </Typography.Text>
+        <Typography.Text>{name}</Typography.Text>
+      </Space>
+      {isTurn && <Badge status="processing" text="to move" />}
+    </Flex>
+  )
+}

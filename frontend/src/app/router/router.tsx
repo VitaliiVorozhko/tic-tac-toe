@@ -1,42 +1,61 @@
+import { Flex, Spin } from 'antd'
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
-import { GamePage } from '@/pages/game'
-import { GameReplayPage } from '@/pages/game-replay'
-import { HistoryPage } from '@/pages/history'
-import { LoginPage } from '@/pages/login'
-import { NotFoundPage } from '@/pages/not-found'
-import { ProfilePage } from '@/pages/profile'
-import { RegisterPage } from '@/pages/register'
 import { AppLayout } from '@/widgets/app-layout'
 import { routes } from '@/shared/config'
 import { GuestOnly, RequireAuth } from './guards'
 
+// Lazy pages: each page chunk carries only the Ant Design components it uses.
 export const router = createBrowserRouter([
   {
-    element: <GuestOnly />,
-    children: [
-      { path: routes.login, element: <LoginPage /> },
-      { path: routes.register, element: <RegisterPage /> },
-    ],
-  },
-  {
-    element: <RequireAuth />,
+    hydrateFallbackElement: (
+      <Flex justify="center" align="center" style={{ minHeight: '100vh' }}>
+        <Spin size="large" />
+      </Flex>
+    ),
     children: [
       {
-        element: (
-          <AppLayout>
-            <Outlet />
-          </AppLayout>
-        ),
+        element: <GuestOnly />,
         children: [
-          { index: true, element: <Navigate to={routes.game} replace /> },
-          { path: routes.game, element: <GamePage /> },
-          { path: `${routes.game}/:gameId`, element: <GamePage /> },
-          { path: routes.history, element: <HistoryPage /> },
-          { path: `${routes.history}/:gameId`, element: <GameReplayPage /> },
-          { path: routes.profile, element: <ProfilePage /> },
+          { path: routes.login, lazy: async () => ({ Component: (await import('@/pages/login')).LoginPage }) },
+          {
+            path: routes.register,
+            lazy: async () => ({ Component: (await import('@/pages/register')).RegisterPage }),
+          },
         ],
       },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            element: (
+              <AppLayout>
+                <Outlet />
+              </AppLayout>
+            ),
+            children: [
+              { index: true, element: <Navigate to={routes.game} replace /> },
+              { path: routes.game, lazy: async () => ({ Component: (await import('@/pages/game')).GamePage }) },
+              {
+                path: `${routes.game}/:gameId`,
+                lazy: async () => ({ Component: (await import('@/pages/game')).GamePage }),
+              },
+              {
+                path: routes.history,
+                lazy: async () => ({ Component: (await import('@/pages/history')).HistoryPage }),
+              },
+              {
+                path: `${routes.history}/:gameId`,
+                lazy: async () => ({ Component: (await import('@/pages/game-replay')).GameReplayPage }),
+              },
+              {
+                path: routes.profile,
+                lazy: async () => ({ Component: (await import('@/pages/profile')).ProfilePage }),
+              },
+            ],
+          },
+        ],
+      },
+      { path: '*', lazy: async () => ({ Component: (await import('@/pages/not-found')).NotFoundPage }) },
     ],
   },
-  { path: '*', element: <NotFoundPage /> },
 ])

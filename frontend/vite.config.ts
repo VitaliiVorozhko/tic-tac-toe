@@ -12,13 +12,9 @@ export default defineConfig({
   build: {
     rolldownOptions: {
       output: {
-        // Libraries change rarely: separate chunks stay cached between deploys.
+        // React gets its own cached chunk; Ant Design is split per lazy-loaded page instead.
         codeSplitting: {
-          groups: [
-            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
-            { name: 'antd', test: /node_modules[\\/](antd|@ant-design|@rc-component|rc-[^\\/]+|@emotion|dayjs)[\\/]/ },
-            { name: 'vendor', test: /node_modules[\\/]/ },
-          ],
+          groups: [{ name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ }],
         },
       },
     },
