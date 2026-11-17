@@ -57,6 +57,11 @@ namespace TicTacToe.Api.Data.Migrations
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("OwnerSymbol")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)

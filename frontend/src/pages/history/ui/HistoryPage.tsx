@@ -3,7 +3,7 @@ import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Card, Empty, Flex, Grid, Table, type TableColumnsType } from 'antd'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { GameModeTag, GameResultTag, gameQueries, type GameHistoryItem } from '@/entities/game'
+import { GameModeTag, GameResultTag, SideTag, gameQueries, type GameHistoryItem } from '@/entities/game'
 import { profileQueries, StatsSummary } from '@/entities/user'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
@@ -13,7 +13,17 @@ import { PageTitle } from '@/shared/ui'
 const DEFAULT_PAGE_SIZE = 10
 const MAX_PAGE_SIZE = 50
 
-/** On phones a separate "Mode" column does not fit, so the mode tag goes under the result. */
+/** Mode and the side the user played. */
+function GameTags({ game }: { game: GameHistoryItem }) {
+  return (
+    <Flex wrap gap={4}>
+      <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
+      <SideTag symbol={game.ownerSymbol} />
+    </Flex>
+  )
+}
+
+/** On phones a separate "Game" column does not fit, so its tags go under the result. */
 const getColumns = (isMobile: boolean): TableColumnsType<GameHistoryItem> => [
   {
     title: 'Finished',
@@ -27,7 +37,7 @@ const getColumns = (isMobile: boolean): TableColumnsType<GameHistoryItem> => [
       isMobile ? (
         <Flex vertical align="flex-start" gap={4}>
           <GameResultTag result={game.result} />
-          <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
+          <GameTags game={game} />
         </Flex>
       ) : (
         <GameResultTag result={game.result} />
@@ -37,11 +47,9 @@ const getColumns = (isMobile: boolean): TableColumnsType<GameHistoryItem> => [
     ? []
     : [
         {
-          title: 'Mode',
-          key: 'mode',
-          render: (_: unknown, game: GameHistoryItem) => (
-            <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
-          ),
+          title: 'Game',
+          key: 'game',
+          render: (_: unknown, game: GameHistoryItem) => <GameTags game={game} />,
         },
       ]),
   {

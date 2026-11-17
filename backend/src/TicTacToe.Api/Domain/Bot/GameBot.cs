@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using TicTacToe.Api.Domain.Entities;
 using TicTacToe.Api.Domain.Enums;
 
@@ -62,7 +63,7 @@ public class GameBot(Random random)
 
         foreach (var cell in FreeCells(board))
         {
-            var score = Minimax(Place(board, cell, symbol), symbol, GameRules.Opponent(symbol), depth: 1);
+            var score = Minimax(Place(board, cell, symbol), symbol);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -79,22 +80,36 @@ public class GameBot(Random random)
     }
 
     /// <summary>
-    /// Score of a position for <paramref name="bot"/> when both sides play perfectly: positive = bot wins, 0 = draw.
-    /// Depth makes a quick win better than a slow one (and a slow loss better than a quick one),
-    /// so the bot finishes the game instead of "playing with its food".
-    /// The full tree from an empty board has under 550 000 nodes, so no pruning or caching is needed.
+    /// Scores already worked out, shared by all games. The full game tree from an empty board has about
+    /// 550 000 nodes, but they are only ~5 500 distinct positions: without this the bot's opening move took
+    /// hundreds of milliseconds, with it every move after the first few games is a dictionary lookup.
+    /// Thread-safe; if two requests compute the same position at once, both get the same number.
     /// </summary>
-    private static int Minimax(string board, PlayerSymbol bot, PlayerSymbol toMove, int depth)
-    {
-        var status = GameRules.Evaluate(board);
-        if (status == WinStatus(bot)) return 10 - depth;
-        if (status == WinStatus(GameRules.Opponent(bot))) return depth - 10;
-        if (status == GameStatus.Draw) return 0;
+    private static readonly ConcurrentDictionary<(string Board, PlayerSymbol Bot), int> Scores = new();
 
-        var next = GameRules.Opponent(toMove);
-        var scores = FreeCells(board).Select(cell => Minimax(Place(board, cell, toMove), bot, next, depth + 1));
-        return toMove == bot ? scores.Max() : scores.Min();
-    }
+    /// <summary>
+    /// Score of a position for <paramref name="bot"/> when both sides play perfectly: positive = bot wins, 0 = draw.
+    /// The number of empty cells left makes a quick win better than a slow one (and a slow loss better than
+    /// a quick one), so the bot finishes the game instead of "playing with its food". It depends only on
+    /// the position itself, which is what lets the score be cached.
+    /// </summary>
+    private static int Minimax(string board, PlayerSymbol bot) =>
+        Scores.GetOrAdd((board, bot), key =>
+        {
+            var status = GameRules.Evaluate(key.Board);
+            var emptyCells = key.Board.Count(c => c == GameSession.EmptyCell);
+            if (status == WinStatus(key.Bot)) return 10 + emptyCells;
+            if (status == WinStatus(GameRules.Opponent(key.Bot))) return -10 - emptyCells;
+            if (status == GameStatus.Draw) return 0;
+
+            var toMove = WhoseTurn(key.Board);
+            var scores = FreeCells(key.Board).Select(cell => Minimax(Place(key.Board, cell, toMove), key.Bot));
+            return toMove == key.Bot ? scores.Max() : scores.Min();
+        });
+
+    /// <summary>X always moves first, so with equal counts it is X's turn.</summary>
+    private static PlayerSymbol WhoseTurn(string board) =>
+        board.Count(c => c == 'X') == board.Count(c => c == 'O') ? PlayerSymbol.X : PlayerSymbol.O;
 
     private static string Place(string board, int cell, PlayerSymbol symbol)
     {

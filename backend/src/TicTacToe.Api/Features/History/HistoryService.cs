@@ -28,6 +28,7 @@ public class HistoryService(AppDbContext db)
                 g.Id,
                 g.Mode,
                 g.BotDifficulty,
+                g.OwnerSymbol,
                 g.Status,
                 MovesCount = g.Moves.Count,
                 g.CreatedAt,
@@ -41,8 +42,9 @@ public class HistoryService(AppDbContext db)
                 r.Id,
                 r.Mode,
                 r.BotDifficulty,
+                r.OwnerSymbol,
                 r.Status,
-                GameRules.ResultForOwner(r.Status)!.Value,
+                GameRules.ResultForOwner(r.Status, r.OwnerSymbol)!.Value,
                 r.MovesCount,
                 r.CreatedAt,
                 r.FinishedAt!.Value))

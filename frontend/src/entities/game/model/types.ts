@@ -5,6 +5,8 @@ export type GameMode = 'Hotseat' | 'VsBot'
 export type BotDifficulty = 'Easy' | 'Medium' | 'Hard'
 export type GameStatus = 'InProgress' | 'XWon' | 'OWon' | 'Draw'
 export type GameResult = 'Win' | 'Loss' | 'Draw'
+/** The side asked for when starting a game; the server resolves 'Random'. */
+export type SideChoice = PlayerSymbol | 'Random'
 
 export type Cell = PlayerSymbol | null
 
@@ -20,6 +22,8 @@ export interface Game {
   mode: GameMode
   /** Set only for 'VsBot' games. */
   botDifficulty: BotDifficulty | null
+  /** The user's side; the result is counted for it. X always moves first. */
+  ownerSymbol: PlayerSymbol
   board: Cell[]
   currentTurn: PlayerSymbol
   status: GameStatus
@@ -35,6 +39,8 @@ export interface GameHistoryItem {
   mode: GameMode
   /** Set only for 'VsBot' games. */
   botDifficulty: BotDifficulty | null
+  /** The user's side; the result is counted for it. X always moves first. */
+  ownerSymbol: PlayerSymbol
   status: GameStatus
   result: GameResult
   movesCount: number
@@ -50,4 +56,4 @@ export interface PagedResult<T> {
 }
 
 /** What the player picks before a game starts. */
-export type GameSetup = { mode: 'Hotseat' } | { mode: 'VsBot'; difficulty: BotDifficulty }
+export type GameSetup = ({ mode: 'Hotseat' } | { mode: 'VsBot'; difficulty: BotDifficulty }) & { side: SideChoice }

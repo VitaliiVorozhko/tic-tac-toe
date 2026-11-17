@@ -1,16 +1,20 @@
 using Microsoft.EntityFrameworkCore;
 using TicTacToe.Api.Common.Errors;
 using TicTacToe.Api.Data;
+using TicTacToe.Api.Domain;
 using TicTacToe.Api.Domain.Bot;
 using TicTacToe.Api.Domain.Entities;
 
 namespace TicTacToe.Api.Features.Games;
 
-public class GameService(AppDbContext db, GameBot bot, TimeProvider timeProvider)
+public class GameService(AppDbContext db, GameBot bot, Random random, TimeProvider timeProvider)
 {
     public async Task<GameDto> CreateAsync(Guid userId, CreateGameRequest request, CancellationToken ct)
     {
-        var game = GameSession.Start(userId, request.Mode, request.Difficulty, Now());
+        // Random is decided here, on the server: the client only says what it wants.
+        var ownerSymbol = GameRules.ResolveSide(request.Side, random);
+        // If the bot plays X, Start also makes its opening move; the move is saved together with the game.
+        var game = GameSession.Start(userId, request.Mode, request.Difficulty, ownerSymbol, bot, Now());
 
         db.GameSessions.Add(game);
         await db.SaveChangesAsync(ct);

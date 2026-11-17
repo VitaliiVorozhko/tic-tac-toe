@@ -73,12 +73,39 @@ public class GameRulesTests
     }
 
     [Theory]
-    [InlineData(GameStatus.XWon, GameResult.Win)]
-    [InlineData(GameStatus.OWon, GameResult.Loss)]
-    [InlineData(GameStatus.Draw, GameResult.Draw)]
-    [InlineData(GameStatus.InProgress, null)]
-    public void ResultForOwner_MapsStatusFromOwnerPerspective(GameStatus status, GameResult? expected)
+    [InlineData(GameStatus.XWon, PlayerSymbol.X, GameResult.Win)]
+    [InlineData(GameStatus.OWon, PlayerSymbol.X, GameResult.Loss)]
+    [InlineData(GameStatus.XWon, PlayerSymbol.O, GameResult.Loss)]
+    [InlineData(GameStatus.OWon, PlayerSymbol.O, GameResult.Win)]
+    [InlineData(GameStatus.Draw, PlayerSymbol.X, GameResult.Draw)]
+    [InlineData(GameStatus.Draw, PlayerSymbol.O, GameResult.Draw)]
+    [InlineData(GameStatus.InProgress, PlayerSymbol.X, null)]
+    [InlineData(GameStatus.InProgress, PlayerSymbol.O, null)]
+    public void ResultForOwner_DependsOnOwnerSide(GameStatus status, PlayerSymbol ownerSymbol, GameResult? expected)
     {
-        Assert.Equal(expected, GameRules.ResultForOwner(status));
+        Assert.Equal(expected, GameRules.ResultForOwner(status, ownerSymbol));
+    }
+
+    [Theory]
+    [InlineData(SideChoice.X, PlayerSymbol.X)]
+    [InlineData(SideChoice.O, PlayerSymbol.O)]
+    public void ResolveSide_ExplicitChoice_IsKept(SideChoice choice, PlayerSymbol expected)
+    {
+        var random = new Random(1);
+        for (var i = 0; i < 20; i++)
+        {
+            Assert.Equal(expected, GameRules.ResolveSide(choice, random));
+        }
+    }
+
+    [Fact]
+    public void ResolveSide_Random_GivesBothSides()
+    {
+        var random = new Random(2026);
+        var sides = Enumerable.Range(0, 100).Select(_ => GameRules.ResolveSide(SideChoice.Random, random)).ToList();
+
+        // A fair coin: both sides appear, and neither dominates.
+        Assert.InRange(sides.Count(s => s == PlayerSymbol.X), 30, 70);
+        Assert.Contains(PlayerSymbol.O, sides);
     }
 }

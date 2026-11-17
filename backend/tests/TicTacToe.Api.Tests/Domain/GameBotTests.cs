@@ -12,18 +12,22 @@ public class GameBotTests
 
     private static readonly Lazy<IReadOnlyList<string>> PositionsWithBotToMove = new(CollectPositionsWithBotToMove);
 
-    [Fact]
-    public void Hard_NeverLoses_AgainstEveryPossiblePlayerStrategy()
+    [Theory]
+    [InlineData(PlayerSymbol.O)] // the player moves first
+    [InlineData(PlayerSymbol.X)] // the bot moves first
+    public void Hard_NeverLoses_AgainstEveryPossiblePlayerStrategy(PlayerSymbol botSymbol)
     {
-        // Every X move is tried, and so is every move Hard may pick (it chooses at random among equally good moves),
+        // Every player move is tried, and so is every move Hard may pick (it chooses at random among equally good moves),
         // so this walks through every game that can be played against Hard.
         var outcomes = new Dictionary<GameStatus, int>();
-        PlayAllGamesAgainstHard(EmptyBoard, outcomes);
+        PlayAllGamesAgainstHard(EmptyBoard, botSymbol, toMove: PlayerSymbol.X, outcomes);
 
-        Assert.False(outcomes.ContainsKey(GameStatus.XWon), $"X won {outcomes.GetValueOrDefault(GameStatus.XWon)} games.");
+        var playerWins = botSymbol == PlayerSymbol.O ? GameStatus.XWon : GameStatus.OWon;
+        var botWins = botSymbol == PlayerSymbol.O ? GameStatus.OWon : GameStatus.XWon;
+        Assert.False(outcomes.ContainsKey(playerWins), $"The player won {outcomes.GetValueOrDefault(playerWins)} games.");
         Assert.True(outcomes.GetValueOrDefault(GameStatus.Draw) > 0);
         // A careless player loses, so the bot is not just playing for a draw.
-        Assert.True(outcomes.GetValueOrDefault(GameStatus.OWon) > 0);
+        Assert.True(outcomes.GetValueOrDefault(botWins) > 0);
     }
 
     [Theory]
@@ -123,20 +127,23 @@ public class GameBotTests
         Assert.Throws<InvalidOperationException>(() => bot.ChooseMove("XOX" + "XOO" + "OXX", PlayerSymbol.O, difficulty));
     }
 
-    private static void PlayAllGamesAgainstHard(string board, Dictionary<GameStatus, int> outcomes)
+    private static void PlayAllGamesAgainstHard(
+        string board,
+        PlayerSymbol botSymbol,
+        PlayerSymbol toMove,
+        Dictionary<GameStatus, int> outcomes)
     {
-        foreach (var xCell in FreeCells(board))
+        // The player may play any free cell; the bot, any of its candidate moves.
+        var moves = toMove == botSymbol
+            ? GameBot.GetCandidateMoves(board, botSymbol, BotDifficulty.Hard)
+            : FreeCells(board);
+
+        foreach (var cell in moves)
         {
-            var afterX = Place(board, xCell, PlayerSymbol.X);
-            if (Record(afterX, outcomes)) continue;
+            var next = Place(board, cell, toMove);
+            if (Record(next, outcomes)) continue;
 
-            foreach (var oCell in GameBot.GetCandidateMoves(afterX, PlayerSymbol.O, BotDifficulty.Hard))
-            {
-                var afterO = Place(afterX, oCell, PlayerSymbol.O);
-                if (Record(afterO, outcomes)) continue;
-
-                PlayAllGamesAgainstHard(afterO, outcomes);
-            }
+            PlayAllGamesAgainstHard(next, botSymbol, GameRules.Opponent(toMove), outcomes);
         }
     }
 

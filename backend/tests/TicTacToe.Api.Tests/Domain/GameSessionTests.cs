@@ -1,4 +1,5 @@
 using TicTacToe.Api.Domain;
+using TicTacToe.Api.Domain.Bot;
 using TicTacToe.Api.Domain.Entities;
 using TicTacToe.Api.Domain.Enums;
 
@@ -8,7 +9,8 @@ public class GameSessionTests
 {
     private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
-    private static GameSession NewGame() => GameSession.Start(Guid.NewGuid(), GameMode.Hotseat, botDifficulty: null, Now);
+    private static GameSession NewGame() =>
+        GameSession.Start(Guid.NewGuid(), GameMode.Hotseat, botDifficulty: null, PlayerSymbol.X, new GameBot(new Random(1)), Now);
 
     private static GameSession Play(params int[] positions)
     {

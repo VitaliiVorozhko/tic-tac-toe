@@ -19,8 +19,9 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddSingleton(TimeProvider.System);
-// Random.Shared is thread-safe, so one bot instance serves all requests.
-builder.Services.AddSingleton(new GameBot(Random.Shared));
+// Random.Shared is thread-safe, so one instance serves all requests: the bot and the coin toss for sides.
+builder.Services.AddSingleton(Random.Shared);
+builder.Services.AddSingleton<GameBot>();
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddJwtAuthentication();
 

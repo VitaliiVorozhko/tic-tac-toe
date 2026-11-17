@@ -13,14 +13,18 @@ move-by-move replay and a profile with statistics.
 ## Features
 
 - **Auth:** register, login, logout. Logout revokes the token on the server.
-- **Game sessions:** the logged-in user plays **X** and moves first. Two modes:
-  - **Two players** (hotseat): the second player at the same screen plays **O**.
-  - **Vs bot:** the server plays **O** and answers in the same request as the player's move.
+- **Game sessions:** the logged-in user picks a side: **X**, **O** or **Random** (decided by the server).
+  X always moves first. Two modes:
+  - **Two players** (hotseat): the second player at the same screen plays the other side; the side only
+    decides whose result is counted for the user.
+  - **Vs bot:** the server plays the other side and answers in the same request as the player's move.
+    If the bot plays X, it makes the opening move when the game is created.
     Difficulty: **Easy** (random free cell), **Medium** (wins when it can, otherwise blocks, otherwise random),
     **Hard** (minimax, never loses).
 
   All game rules and the bot run on the server; the client only shows the state returned by the API.
-- **Games history:** finished games with result, mode and date, paginated; any game can be replayed move by move.
+- **Games history:** finished games with result, mode, side and date, paginated; any game can be replayed
+  move by move.
 - **Profile:** username, display name (editable), statistics: games played, wins, losses, draws, win rate,
   in total and separately for two-player and bot games.
 

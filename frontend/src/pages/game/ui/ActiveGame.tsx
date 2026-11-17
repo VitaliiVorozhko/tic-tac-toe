@@ -12,7 +12,7 @@ import {
   type PlayerSymbol,
 } from '@/entities/game'
 import { useCurrentUser } from '@/entities/session'
-import { NewGameButton } from '@/features/create-game'
+import { NewGameButton, useSetupChoice } from '@/features/create-game'
 import { PlayableBoard } from '@/features/make-move'
 import { getErrorMessage, isApiError } from '@/shared/api'
 import { routes } from '@/shared/config'
@@ -62,7 +62,12 @@ export function ActiveGame({ gameId }: { gameId: string }) {
 
 function GameInfo({ game, width }: { game: Game; width: number | string }) {
   const { data: user } = useCurrentUser()
+  // "Play again" keeps the mode and difficulty of this game, and the side as picked on the start screen:
+  // after "Random" the next game is random again rather than repeating the side the coin chose.
+  const [{ side }] = useSetupChoice()
   const isFinished = game.status !== 'InProgress'
+  const nameOf = (symbol: PlayerSymbol) =>
+    symbol === game.ownerSymbol ? (user ? `${user.displayName} (you)` : 'You') : getOpponentName(game)
 
   return (
     <Card style={{ width, maxWidth: 440 }}>
@@ -81,8 +86,9 @@ function GameInfo({ game, width }: { game: Game; width: number | string }) {
         </div>
 
         <Flex vertical gap={8}>
-          <PlayerRow symbol="X" name={user ? `${user.displayName} (you)` : 'You'} game={game} />
-          <PlayerRow symbol="O" name={getOpponentName(game)} game={game} />
+          {/* X first: it always moves first, whoever plays it. */}
+          <PlayerRow symbol="X" name={nameOf('X')} game={game} />
+          <PlayerRow symbol="O" name={nameOf('O')} game={game} />
         </Flex>
 
         <Typography.Text type="secondary">Moves made: {game.moves.length} of 9</Typography.Text>
@@ -93,7 +99,7 @@ function GameInfo({ game, width }: { game: Game; width: number | string }) {
               Result: <GameResultTag result={game.result} />
             </Space>
             <Space wrap>
-              <NewGameButton setup={getGameSetup(game)}>Play again</NewGameButton>
+              <NewGameButton setup={getGameSetup(game, side)}>Play again</NewGameButton>
               <Link to={routes.historyGame(game.id)}>
                 <Button>Replay moves</Button>
               </Link>
@@ -108,7 +114,7 @@ function GameInfo({ game, width }: { game: Game; width: number | string }) {
 function PlayerRow({ symbol, name, game }: { symbol: PlayerSymbol; name: string; game: Game }) {
   const { board } = useAppTheme()
   const isTurn = game.status === 'InProgress' && game.currentTurn === symbol
-  const isBot = game.mode === 'VsBot' && symbol === 'O'
+  const isBot = game.mode === 'VsBot' && symbol !== game.ownerSymbol
 
   return (
     <Flex justify="space-between" align="center" gap={8}>

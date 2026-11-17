@@ -46,13 +46,23 @@ public static class GameRules
         return board.Contains(GameSession.EmptyCell) ? GameStatus.InProgress : GameStatus.Draw;
     }
 
-    public static GameResult? ResultForOwner(GameStatus status) => status switch
+    /// <summary>The outcome for the game owner, who played <paramref name="ownerSymbol"/>.</summary>
+    public static GameResult? ResultForOwner(GameStatus status, PlayerSymbol ownerSymbol) => status switch
     {
         GameStatus.InProgress => null,
         GameStatus.Draw => GameResult.Draw,
-        GameStatus.XWon => GameSession.OwnerSymbol == PlayerSymbol.X ? GameResult.Win : GameResult.Loss,
-        GameStatus.OWon => GameSession.OwnerSymbol == PlayerSymbol.O ? GameResult.Win : GameResult.Loss,
+        GameStatus.XWon => ownerSymbol == PlayerSymbol.X ? GameResult.Win : GameResult.Loss,
+        GameStatus.OWon => ownerSymbol == PlayerSymbol.O ? GameResult.Win : GameResult.Loss,
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
+    /// <summary>Turns the player's choice into a side; <see cref="SideChoice.Random"/> is a coin toss.</summary>
+    public static PlayerSymbol ResolveSide(SideChoice choice, Random random) => choice switch
+    {
+        SideChoice.X => PlayerSymbol.X,
+        SideChoice.O => PlayerSymbol.O,
+        SideChoice.Random => random.Next(2) == 0 ? PlayerSymbol.X : PlayerSymbol.O,
+        _ => throw new ArgumentOutOfRangeException(nameof(choice), choice, null)
     };
 
     private static void EnsureValidBoard(string board)

@@ -3,12 +3,20 @@ import { PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App, Button, type ButtonProps } from 'antd'
 import { useNavigate } from 'react-router'
-import { gameApi, gameQueries, type GameSetup } from '@/entities/game'
+import {
+  BOT_THINKING_MS,
+  gameApi,
+  gameQueries,
+  getGameBeforeLastMove,
+  isLastMoveByBot,
+  type GameSetup,
+} from '@/entities/game'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
+import { playSound } from '@/shared/sound'
 
 interface NewGameButtonProps {
-  /** Mode and difficulty of the new game. */
+  /** Mode, difficulty and side of the new game. */
   setup: GameSetup
   type?: ButtonProps['type']
   size?: ButtonProps['size']
@@ -24,8 +32,23 @@ export function NewGameButton({ setup, type = 'primary', size, block, children =
   const createGame = useMutation({
     mutationFn: gameApi.createGame,
     onSuccess: (game) => {
+      const detailKey = gameQueries.detail(game.id).queryKey
+
       // Prefill the cache, so the game page renders without a loading state.
-      queryClient.setQueryData(gameQueries.detail(game.id).queryKey, game)
+      if (isLastMoveByBot(game)) {
+        // The bot plays X and the server has already made its opening move. The page opens on the board
+        // without it ("Bot is thinking…", board locked), and the move appears after the usual pause,
+        // with the same animation and sound as any other bot move.
+        queryClient.setQueryData(detailKey, getGameBeforeLastMove(game))
+        // Lives outside the component on purpose: this button is gone once the game page opens.
+        window.setTimeout(() => {
+          queryClient.setQueryData(detailKey, game)
+          playSound('moveX')
+        }, BOT_THINKING_MS)
+      } else {
+        queryClient.setQueryData(detailKey, game)
+      }
+
       navigate(routes.gameById(game.id))
     },
     onError: (error) => message.error(getErrorMessage(error)),

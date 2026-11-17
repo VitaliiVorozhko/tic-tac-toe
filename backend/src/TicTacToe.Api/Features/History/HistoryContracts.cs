@@ -18,6 +18,7 @@ public record GameHistoryItemDto(
     Guid Id,
     GameMode Mode,
     BotDifficulty? BotDifficulty,
+    PlayerSymbol OwnerSymbol,
     GameStatus Status,
     GameResult Result,
     int MovesCount,

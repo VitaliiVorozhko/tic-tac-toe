@@ -2,6 +2,7 @@ export type {
   PlayerSymbol,
   GameMode,
   BotDifficulty,
+  SideChoice,
   GameStatus,
   GameResult,
   Cell,
@@ -14,6 +15,10 @@ export type {
 export { gameApi, gameQueries } from './api/game-api'
 export {
   BOT_DIFFICULTIES,
+  BOT_THINKING_MS,
+  getOpponentSymbol,
+  isBotTurn,
+  isLastMoveByBot,
   getGameStatusText,
   getGameModeLabel,
   getOpponentName,
@@ -25,3 +30,4 @@ export {
 export { Board } from './ui/Board'
 export { GameResultTag } from './ui/GameResultTag'
 export { GameModeTag } from './ui/GameModeTag'
+export { SideTag } from './ui/SideTag'

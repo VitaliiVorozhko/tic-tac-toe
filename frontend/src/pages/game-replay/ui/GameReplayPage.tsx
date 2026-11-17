@@ -13,6 +13,7 @@ import {
   Board,
   GameModeTag,
   GameResultTag,
+  SideTag,
   describeMove,
   gameQueries,
   getBoardAtStep,
@@ -68,6 +69,7 @@ function Replay({ game }: { game: Game }) {
         </PageTitle>
         {game.result && <GameResultTag result={game.result} />}
         <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
+        <SideTag symbol={game.ownerSymbol} />
         <Typography.Text type="secondary">
           {formatDateTime(game.finishedAt ?? game.createdAt)}
         </Typography.Text>
@@ -127,7 +129,10 @@ function Replay({ game }: { game: Game }) {
                   style={{ justifyContent: 'flex-start' }}
                   onClick={() => setStep(move.order)}
                 >
-                  {move.order}. {describeMove(move)}
+                  {move.order}. {describeMove(move)}{' '}
+                  <span style={{ opacity: 0.6 }}>
+                    {move.symbol === game.ownerSymbol ? '(you)' : game.mode === 'VsBot' ? '(bot)' : '(guest)'}
+                  </span>
                 </Button>
               ))}
             </Flex>

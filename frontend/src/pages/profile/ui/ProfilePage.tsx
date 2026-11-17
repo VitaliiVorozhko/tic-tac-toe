@@ -114,7 +114,7 @@ export function ProfilePage() {
               </Col>
             </Row>
             <Typography.Paragraph type="secondary" style={{ marginTop: 20, marginBottom: 0 }}>
-              Results are counted for your side (X) in finished games.
+              Results are counted for the side you played in each finished game (X or O).
             </Typography.Paragraph>
           </Card>
         </Col>

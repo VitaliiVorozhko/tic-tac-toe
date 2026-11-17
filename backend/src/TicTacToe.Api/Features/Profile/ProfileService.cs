@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using TicTacToe.Api.Common.Errors;
 using TicTacToe.Api.Data;
-using TicTacToe.Api.Domain;
 using TicTacToe.Api.Domain.Enums;
 
 namespace TicTacToe.Api.Features.Profile;
@@ -16,16 +15,9 @@ public class ProfileService(AppDbContext db)
             ?? throw new NotFoundException("User not found.");
 
         var counts = await GetCountsAsync(userId, ct);
+        var (total, byMode) = ProfileStatsCalculator.Calculate(counts);
 
-        return new ProfileDto(
-            user.Id,
-            user.Username,
-            user.DisplayName,
-            user.CreatedAt,
-            Stats: ToStats(counts),
-            StatsByMode: new ProfileStatsByModeDto(
-                Hotseat: ToStats(counts.Where(c => c.Mode == GameMode.Hotseat)),
-                VsBot: ToStats(counts.Where(c => c.Mode == GameMode.VsBot))));
+        return new ProfileDto(user.Id, user.Username, user.DisplayName, user.CreatedAt, total, byMode);
     }
 
     public async Task<ProfileDto> UpdateAsync(Guid userId, UpdateProfileRequest request, CancellationToken ct)
@@ -45,30 +37,15 @@ public class ProfileService(AppDbContext db)
         return await GetAsync(userId, ct);
     }
 
-    private record StatusCount(GameMode Mode, GameStatus Status, int Count);
-
-    /// <summary>One GROUP BY query instead of loading all games: at most 2 modes × 3 final statuses rows.</summary>
-    private async Task<List<StatusCount>> GetCountsAsync(Guid userId, CancellationToken ct)
+    /// <summary>
+    /// One GROUP BY query instead of loading all games: at most 2 modes × 3 final statuses × 2 sides = 12 rows.
+    /// </summary>
+    private async Task<List<FinishedGamesCount>> GetCountsAsync(Guid userId, CancellationToken ct)
     {
         return await db.GameSessions
             .Where(g => g.OwnerId == userId && g.Status != GameStatus.InProgress)
-            .GroupBy(g => new { g.Mode, g.Status })
-            .Select(group => new StatusCount(group.Key.Mode, group.Key.Status, group.Count()))
+            .GroupBy(g => new { g.Mode, g.Status, g.OwnerSymbol })
+            .Select(group => new FinishedGamesCount(group.Key.Mode, group.Key.Status, group.Key.OwnerSymbol, group.Count()))
             .ToListAsync(ct);
-    }
-
-    private static ProfileStatsDto ToStats(IEnumerable<StatusCount> counts)
-    {
-        var list = counts.ToList();
-
-        int CountOf(GameResult result) => list
-            .Where(x => GameRules.ResultForOwner(x.Status) == result)
-            .Sum(x => x.Count);
-
-        return new ProfileStatsDto(
-            GamesPlayed: list.Sum(x => x.Count),
-            Wins: CountOf(GameResult.Win),
-            Losses: CountOf(GameResult.Loss),
-            Draws: CountOf(GameResult.Draw));
     }
 }

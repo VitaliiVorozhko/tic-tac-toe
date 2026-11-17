@@ -6,7 +6,7 @@ export const gameApi = {
   createGame: (setup: GameSetup) =>
     apiRequest<Game>('/games', {
       method: 'POST',
-      body: { mode: setup.mode, difficulty: setup.mode === 'VsBot' ? setup.difficulty : null },
+      body: { mode: setup.mode, difficulty: setup.mode === 'VsBot' ? setup.difficulty : null, side: setup.side },
     }),
 
   getGame: (gameId: string, signal?: AbortSignal) => apiRequest<Game>(`/games/${gameId}`, { signal }),
@@ -25,6 +25,10 @@ export const gameQueries = {
     queryOptions({
       queryKey: [...gameQueries.all(), 'detail', gameId],
       queryFn: ({ signal }) => gameApi.getGame(gameId, signal),
+      // A game changes only through this user's own requests, and their answers are written into the cache.
+      // Without this a page that opens with a prefilled game would refetch it at once; for a new game where
+      // the bot moves first, that would show the bot's opening move before its "thinking" pause.
+      staleTime: 10_000,
     }),
 
   history: (page: number, pageSize: number) =>

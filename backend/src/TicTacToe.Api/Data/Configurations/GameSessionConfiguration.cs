@@ -33,6 +33,11 @@ public class GameSessionConfiguration : IEntityTypeConfiguration<GameSession>
             .HasConversion<string>()
             .HasMaxLength(16);
 
+        builder.Property(g => g.OwnerSymbol)
+            .HasConversion<string>()
+            .HasMaxLength(1)
+            .IsRequired();
+
         builder.Property(g => g.Status)
             .HasConversion<string>()
             .HasMaxLength(16)

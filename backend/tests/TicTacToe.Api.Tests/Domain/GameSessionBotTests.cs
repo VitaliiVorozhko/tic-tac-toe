@@ -11,16 +11,20 @@ public class GameSessionBotTests
 
     private static readonly GameBot Bot = new(new Random(42));
 
-    private static GameSession NewBotGame(BotDifficulty difficulty = BotDifficulty.Medium) =>
-        GameSession.Start(Guid.NewGuid(), GameMode.VsBot, difficulty, Now);
+    private static GameSession NewBotGame(
+        BotDifficulty difficulty = BotDifficulty.Medium,
+        PlayerSymbol ownerSymbol = PlayerSymbol.X) =>
+        GameSession.Start(Guid.NewGuid(), GameMode.VsBot, difficulty, ownerSymbol, Bot, Now);
 
     [Fact]
-    public void Start_BotGame_StoresDifficulty()
+    public void Start_BotGame_StoresDifficultyAndSide()
     {
-        var game = NewBotGame(BotDifficulty.Hard);
+        var game = NewBotGame(BotDifficulty.Hard, PlayerSymbol.O);
 
         Assert.Equal(GameMode.VsBot, game.Mode);
         Assert.Equal(BotDifficulty.Hard, game.BotDifficulty);
+        Assert.Equal(PlayerSymbol.O, game.OwnerSymbol);
+        Assert.Equal(PlayerSymbol.X, game.BotSymbol);
     }
 
     [Theory]
@@ -28,7 +32,43 @@ public class GameSessionBotTests
     [InlineData(GameMode.Hotseat, BotDifficulty.Easy)]
     public void Start_DifficultyDoesNotMatchMode_Throws(GameMode mode, BotDifficulty? difficulty)
     {
-        Assert.Throws<ArgumentException>(() => GameSession.Start(Guid.NewGuid(), mode, difficulty, Now));
+        Assert.Throws<ArgumentException>(() =>
+            GameSession.Start(Guid.NewGuid(), mode, difficulty, PlayerSymbol.X, Bot, Now));
+    }
+
+    [Fact]
+    public void Start_PlayerIsX_BoardStaysEmpty()
+    {
+        var game = NewBotGame(ownerSymbol: PlayerSymbol.X);
+
+        Assert.Empty(game.Moves);
+        Assert.Equal(PlayerSymbol.X, game.CurrentTurn);
+    }
+
+    [Theory]
+    [InlineData(BotDifficulty.Easy)]
+    [InlineData(BotDifficulty.Medium)]
+    [InlineData(BotDifficulty.Hard)]
+    public void Start_PlayerIsO_BotMovesFirst(BotDifficulty difficulty)
+    {
+        var game = NewBotGame(difficulty, PlayerSymbol.O);
+
+        var opening = Assert.Single(game.Moves);
+        Assert.Equal((PlayerSymbol.X, 1), (opening.Symbol, opening.Order));
+        Assert.Equal('X', game.Board[opening.Position]);
+        // Now it is the player's turn.
+        Assert.Equal(PlayerSymbol.O, game.CurrentTurn);
+        Assert.False(game.IsBotTurn);
+    }
+
+    [Fact]
+    public void Start_HotseatAsO_NoMoveIsMade()
+    {
+        // In hotseat the side only says whose result is counted; X (the guest) still moves first.
+        var game = GameSession.Start(Guid.NewGuid(), GameMode.Hotseat, botDifficulty: null, PlayerSymbol.O, Bot, Now);
+
+        Assert.Empty(game.Moves);
+        Assert.Equal(PlayerSymbol.X, game.CurrentTurn);
     }
 
     [Fact]
@@ -47,6 +87,20 @@ public class GameSessionBotTests
     }
 
     [Fact]
+    public void PlayTurn_PlayerIsO_PlacesOAndBotRepliesWithX()
+    {
+        var game = NewBotGame(BotDifficulty.Easy, PlayerSymbol.O);
+        var free = Enumerable.Range(0, 9).First(i => game.Board[i] == '-');
+
+        var moves = game.PlayTurn(free, Bot, Now);
+
+        Assert.Equal(2, moves.Count);
+        Assert.Equal((PlayerSymbol.O, 2), (moves[0].Symbol, moves[0].Order));
+        Assert.Equal((PlayerSymbol.X, 3), (moves[1].Symbol, moves[1].Order));
+        Assert.Equal(PlayerSymbol.O, game.CurrentTurn);
+    }
+
+    [Fact]
     public void PlayTurn_PlayerWins_BotDoesNotMove()
     {
         // Easy plays at random, so the position is set up move by move with the low-level MakeMove.
@@ -60,6 +114,7 @@ public class GameSessionBotTests
 
         Assert.Single(moves);
         Assert.Equal(GameStatus.XWon, game.Status);
+        Assert.Equal(GameResult.Win, GameRules.ResultForOwner(game.Status, game.OwnerSymbol));
     }
 
     [Fact]
@@ -76,13 +131,13 @@ public class GameSessionBotTests
 
         Assert.Equal(5, moves[1].Position);
         Assert.Equal(GameStatus.OWon, game.Status);
-        Assert.Equal(GameResult.Loss, GameRules.ResultForOwner(game.Status));
+        Assert.Equal(GameResult.Loss, GameRules.ResultForOwner(game.Status, game.OwnerSymbol));
     }
 
     [Fact]
     public void PlayTurn_HotseatGame_OnlyOneMove()
     {
-        var game = GameSession.Start(Guid.NewGuid(), GameMode.Hotseat, botDifficulty: null, Now);
+        var game = GameSession.Start(Guid.NewGuid(), GameMode.Hotseat, botDifficulty: null, PlayerSymbol.X, Bot, Now);
 
         var moves = game.PlayTurn(4, Bot, Now);
 

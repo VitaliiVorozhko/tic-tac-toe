@@ -8,12 +8,6 @@ public class GameSession
     public const int BoardSize = 9;
     public const char EmptyCell = '-';
 
-    /// <summary>The owner always plays X and moves first; profile statistics are counted for this side.</summary>
-    public const PlayerSymbol OwnerSymbol = PlayerSymbol.X;
-
-    /// <summary>In <see cref="GameMode.VsBot"/> the computer plays the other side.</summary>
-    public const PlayerSymbol BotSymbol = PlayerSymbol.O;
-
     public Guid Id { get; set; }
 
     public Guid OwnerId { get; set; }
@@ -23,6 +17,15 @@ public class GameSession
 
     /// <summary>Set only for <see cref="GameMode.VsBot"/> games.</summary>
     public BotDifficulty? BotDifficulty { get; set; }
+
+    /// <summary>
+    /// The side of the game owner; the result and profile statistics are counted for it.
+    /// In a bot game the bot plays the other side; in a hotseat game the guest does.
+    /// X always moves first, whoever plays it. Games created before sides existed have X here.
+    /// </summary>
+    public PlayerSymbol OwnerSymbol { get; set; } = PlayerSymbol.X;
+
+    public PlayerSymbol BotSymbol => GameRules.Opponent(OwnerSymbol);
 
     /// <summary>9 cells row by row: 'X', 'O' or <see cref="EmptyCell"/>.</summary>
     public string Board { get; set; } = new(EmptyCell, BoardSize);
@@ -39,22 +42,36 @@ public class GameSession
 
     public bool IsBotTurn => Mode == GameMode.VsBot && Status == GameStatus.InProgress && CurrentTurn == BotSymbol;
 
+    /// <summary>
+    /// Creates a game. If the bot plays X, it makes the opening move right away,
+    /// so a new game never waits for the bot between requests either.
+    /// </summary>
     /// <exception cref="ArgumentException">Difficulty is missing for a bot game or given for a hotseat game.</exception>
-    public static GameSession Start(Guid ownerId, GameMode mode, BotDifficulty? botDifficulty, DateTime now)
+    public static GameSession Start(
+        Guid ownerId,
+        GameMode mode,
+        BotDifficulty? botDifficulty,
+        PlayerSymbol ownerSymbol,
+        GameBot bot,
+        DateTime now)
     {
         if ((mode == GameMode.VsBot) != botDifficulty.HasValue)
         {
             throw new ArgumentException("Bot difficulty must be set for bot games and only for them.", nameof(botDifficulty));
         }
 
-        return new GameSession
+        var game = new GameSession
         {
             Id = Guid.CreateVersion7(),
             OwnerId = ownerId,
             Mode = mode,
             BotDifficulty = botDifficulty,
+            OwnerSymbol = ownerSymbol,
             CreatedAt = now
         };
+
+        game.PlayBotMoveIfDue(bot, now);
+        return game;
     }
 
     /// <summary>
@@ -72,13 +89,23 @@ public class GameSession
 
         var moves = new List<Move> { MakeMove(position, now) };
 
-        if (IsBotTurn)
+        if (PlayBotMoveIfDue(bot, now) is { } botMove)
         {
-            var botPosition = bot.ChooseMove(Board, BotSymbol, BotDifficulty!.Value);
-            moves.Add(MakeMove(botPosition, now));
+            moves.Add(botMove);
         }
 
         return moves;
+    }
+
+    private Move? PlayBotMoveIfDue(GameBot bot, DateTime now)
+    {
+        if (!IsBotTurn)
+        {
+            return null;
+        }
+
+        var position = bot.ChooseMove(Board, BotSymbol, BotDifficulty!.Value);
+        return MakeMove(position, now);
     }
 
     /// <summary>Places the symbol of whoever's turn it is. Low-level: bot games go through <see cref="PlayTurn"/>.</summary>

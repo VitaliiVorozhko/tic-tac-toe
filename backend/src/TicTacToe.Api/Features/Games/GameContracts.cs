@@ -5,12 +5,14 @@ using TicTacToe.Api.Domain.Enums;
 
 namespace TicTacToe.Api.Features.Games;
 
-/// <summary>An empty body starts a hotseat game, as before bot games existed.</summary>
+/// <summary>An empty body starts a hotseat game where the user plays X, as before modes and sides existed.</summary>
 public record CreateGameRequest(
     [EnumDataType(typeof(GameMode))]
     GameMode Mode = GameMode.Hotseat,
     [EnumDataType(typeof(BotDifficulty))]
-    BotDifficulty? Difficulty = null) : IValidatableObject
+    BotDifficulty? Difficulty = null,
+    [EnumDataType(typeof(SideChoice))]
+    SideChoice Side = SideChoice.X) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
@@ -38,6 +40,7 @@ public record GameDto(
     Guid Id,
     GameMode Mode,
     BotDifficulty? BotDifficulty,
+    PlayerSymbol OwnerSymbol,
     string?[] Board,
     PlayerSymbol CurrentTurn,
     GameStatus Status,
@@ -51,10 +54,11 @@ public record GameDto(
         game.Id,
         game.Mode,
         game.BotDifficulty,
+        game.OwnerSymbol,
         game.Board.Select(c => c == GameSession.EmptyCell ? null : c.ToString()).ToArray(),
         game.CurrentTurn,
         game.Status,
-        GameRules.ResultForOwner(game.Status),
+        GameRules.ResultForOwner(game.Status, game.OwnerSymbol),
         GameRules.FindWinningLine(game.Board),
         game.CreatedAt,
         game.FinishedAt,

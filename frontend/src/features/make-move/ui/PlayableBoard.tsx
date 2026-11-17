@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
-import { Board, gameApi, gameQueries, getGameBeforeLastMove, type Game, type GameResult } from '@/entities/game'
+import {
+  BOT_THINKING_MS,
+  Board,
+  gameApi,
+  gameQueries,
+  getGameBeforeLastMove,
+  isBotTurn,
+  isLastMoveByBot,
+  type Game,
+  type GameResult,
+} from '@/entities/game'
 import { profileQueries } from '@/entities/user'
 import { getErrorMessage, isApiError } from '@/shared/api'
 import { playSound, type SoundName } from '@/shared/sound'
@@ -11,12 +21,6 @@ interface PlayableBoardProps {
 }
 
 const FINALE_SOUND: Record<GameResult, SoundName> = { Win: 'win', Loss: 'loss', Draw: 'draw' }
-
-/**
- * The server answers with the bot's reply already made. The pause is only for the eyes:
- * an instant reply feels like the bot moved together with you.
- */
-const BOT_THINKING_MS = 500
 
 /** No optimistic update: the server is the single source of truth for the board. */
 export function PlayableBoard({ game }: PlayableBoardProps) {
@@ -53,6 +57,16 @@ export function PlayableBoard({ game }: PlayableBoardProps) {
     }
   }
 
+  /** Shows the game without its last (bot's) move, then the move itself after a short "thinking" pause. */
+  const revealBotMove = (finalGame: Game) => {
+    show(getGameBeforeLastMove(finalGame))
+    const timer = window.setTimeout(() => {
+      pendingBotMove.current = null
+      show(finalGame)
+    }, BOT_THINKING_MS)
+    pendingBotMove.current = { timer, game: finalGame }
+  }
+
   // Leaving the page mid-"thinking": put the real state into the cache at once, silently,
   // so the cache never keeps the in-between board.
   useEffect(() => {
@@ -74,20 +88,10 @@ export function PlayableBoard({ game }: PlayableBoardProps) {
   const makeMove = useMutation({
     mutationFn: (position: number) => gameApi.makeMove(game.id, position),
     onSuccess: (updatedGame) => {
-      // In a bot game the player is X, so a last move by O is the bot's reply that came in the same answer.
-      const botReplied = updatedGame.mode === 'VsBot' && updatedGame.moves.at(-1)?.symbol === 'O'
-      if (!botReplied) {
-        show(updatedGame)
-        return
-      }
-
-      // First the player's own move, then, after a short pause, the bot's.
-      show(getGameBeforeLastMove(updatedGame))
-      const timer = window.setTimeout(() => {
-        pendingBotMove.current = null
-        show(updatedGame)
-      }, BOT_THINKING_MS)
-      pendingBotMove.current = { timer, game: updatedGame }
+      // A last move by the bot is its reply that came in the same answer: first the player's own move,
+      // then, after a short pause, the bot's.
+      if (isLastMoveByBot(updatedGame)) revealBotMove(updatedGame)
+      else show(updatedGame)
     },
     onError: (error) => {
       message.error(getErrorMessage(error))
@@ -98,8 +102,6 @@ export function PlayableBoard({ game }: PlayableBoardProps) {
     },
   })
 
-  const isBotTurn = game.mode === 'VsBot' && game.currentTurn === 'O'
-
   return (
     <Board
       board={game.board}
@@ -107,7 +109,7 @@ export function PlayableBoard({ game }: PlayableBoardProps) {
       hoverSymbol={game.currentTurn}
       finale={finale}
       // A double click must not send two moves; and nobody moves for the bot.
-      disabled={game.status !== 'InProgress' || makeMove.isPending || isBotTurn}
+      disabled={game.status !== 'InProgress' || makeMove.isPending || isBotTurn(game)}
       onCellClick={(position) => makeMove.mutate(position)}
     />
   )
