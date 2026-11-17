@@ -1,0 +1,70 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc", "import"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@/*/*/*", "@/*/*/*/**"],
+            "message": "FSD: import a slice only through its public API (index.ts), e.g. '@/entities/game'."
+          },
+          {
+            "group": ["../**/entities/**", "../**/features/**", "../**/widgets/**", "../**/pages/**", "../**/shared/**", "../**/app/**"],
+            "message": "FSD: import other layers via the '@/' alias, not relative paths."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{
+          "group": ["@/app/**", "@/pages/**", "@/widgets/**", "@/features/**", "@/entities/**"],
+          "message": "FSD: 'shared' cannot import from upper layers."
+        }] }]
+      }
+    },
+    {
+      "files": ["src/entities/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{
+          "group": ["@/app/**", "@/pages/**", "@/widgets/**", "@/features/**", "@/entities/**"],
+          "message": "FSD: 'entities' can import only from 'shared' (and its own slice via relative paths)."
+        }] }]
+      }
+    },
+    {
+      "files": ["src/features/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{
+          "group": ["@/app/**", "@/pages/**", "@/widgets/**", "@/features/**", "@/*/*/*", "@/*/*/*/**"],
+          "message": "FSD: 'features' can import only from 'entities' and 'shared', through public APIs."
+        }] }]
+      }
+    },
+    {
+      "files": ["src/widgets/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{
+          "group": ["@/app/**", "@/pages/**", "@/widgets/**", "@/*/*/*", "@/*/*/*/**"],
+          "message": "FSD: 'widgets' can import only from 'features', 'entities' and 'shared', through public APIs."
+        }] }]
+      }
+    },
+    {
+      "files": ["src/pages/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [{
+          "group": ["@/app/**", "@/pages/**", "@/*/*/*", "@/*/*/*/**"],
+          "message": "FSD: 'pages' can import only from lower layers, through public APIs."
+        }] }]
+      }
+    }
+  ]
+}

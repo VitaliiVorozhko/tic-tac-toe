@@ -4,7 +4,7 @@ Web application for playing Tic Tac Toe with user accounts, game sessions and ga
 
 ## Tech stack
 
-- **Frontend:** React, TypeScript, Vite, Ant Design, Feature-Sliced Design
+- **Frontend:** React, TypeScript, Vite, Ant Design, React Router, TanStack Query, Feature-Sliced Design
 - **Backend:** .NET 10 Web API, Entity Framework Core (Npgsql)
 - **Database:** PostgreSQL (Docker)
 - **Auth:** JWT
@@ -123,7 +123,38 @@ dotnet test
 
 ### 3. Frontend
 
-_TBD_
+Requires the backend to be running (step 2).
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. In development Vite proxies `/api/*` to the backend at `http://localhost:5080`,
+so no CORS setup is needed.
+
+Other commands:
+
+```bash
+npm run build   # type check + production build into frontend/dist
+npm run lint    # oxlint, including Feature-Sliced Design import rules
+```
+
+#### Frontend structure (Feature-Sliced Design)
+
+```
+src/
+  app/        providers, router, route guards, global styles
+  pages/      one slice per route: login, register, game, game-replay, history, profile, not-found
+  widgets/    app-layout (header with navigation)
+  features/   user actions (login, logout, make a move, ...)
+  entities/   session, user, game: types, API calls, query keys
+  shared/     api client, token storage, config (routes, env)
+```
+
+A layer may import only from layers below it, and only through a slice's public API (`index.ts`).
+These rules are checked by `npm run lint` (see `frontend/.oxlintrc.json`).
 
 ## Stopping
 
