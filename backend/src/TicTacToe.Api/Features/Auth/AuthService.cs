@@ -104,7 +104,7 @@ public class AuthService(
             .Select(u => new UserDto(u.Id, u.Username, u.DisplayName))
             .SingleOrDefaultAsync(ct);
 
-        return user ?? throw new NotFoundException("User not found.");
+        return user ?? throw UnauthorizedException.UserNoLongerExists();
     }
 
     // Usernames are case-insensitive.

@@ -12,7 +12,7 @@ public class ProfileService(AppDbContext db)
         var user = await db.Users
             .AsNoTracking()
             .SingleOrDefaultAsync(u => u.Id == userId, ct)
-            ?? throw new NotFoundException("User not found.");
+            ?? throw UnauthorizedException.UserNoLongerExists();
 
         var counts = await GetCountsAsync(userId, ct);
         var (total, byMode) = ProfileStatsCalculator.Calculate(counts);
@@ -29,7 +29,7 @@ public class ProfileService(AppDbContext db)
         }
 
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == userId, ct)
-                   ?? throw new NotFoundException("User not found.");
+                   ?? throw UnauthorizedException.UserNoLongerExists();
 
         user.DisplayName = displayName;
         await db.SaveChangesAsync(ct);
