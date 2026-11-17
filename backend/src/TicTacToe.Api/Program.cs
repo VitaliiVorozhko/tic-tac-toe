@@ -41,10 +41,19 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
+    // Development only: production applies migrations as a separate deployment step.
+    await using (var scope = app.Services.CreateAsyncScope())
+    {
+        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    }
+
     app.MapOpenApi().AllowAnonymous();
 }
-
-app.UseHttpsRedirection();
+else
+{
+    // Locally the API runs over plain HTTP behind the Vite proxy.
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
