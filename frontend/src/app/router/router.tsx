@@ -1,17 +1,13 @@
-import { Flex, Spin } from 'antd'
 import { createBrowserRouter, Navigate, Outlet } from 'react-router'
 import { AppLayout } from '@/widgets/app-layout'
 import { routes } from '@/shared/config'
+import { FullPageSpinner } from '@/shared/ui'
 import { GuestOnly, RequireAuth } from './guards'
 
 // Lazy pages: each page chunk carries only the Ant Design components it uses.
 export const router = createBrowserRouter([
   {
-    hydrateFallbackElement: (
-      <Flex justify="center" align="center" style={{ minHeight: '100vh' }}>
-        <Spin size="large" />
-      </Flex>
-    ),
+    hydrateFallbackElement: <FullPageSpinner />,
     children: [
       {
         element: <GuestOnly />,

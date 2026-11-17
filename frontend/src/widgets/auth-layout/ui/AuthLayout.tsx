@@ -4,6 +4,7 @@ import { Board, type Cell } from '@/entities/game'
 import { ThemeSwitcher } from '@/features/switch-theme'
 import { SoundToggle } from '@/features/toggle-sound'
 import { Brand, PageTitle } from '@/shared/ui'
+import styles from './AuthLayout.module.css'
 
 const SAMPLE_BOARD: Cell[] = ['X', 'O', null, 'O', 'X', null, null, null, 'X']
 const SAMPLE_LINE = [0, 4, 8]
@@ -19,14 +20,23 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
   const isMobile = Grid.useBreakpoint().md === false
 
   return (
-    <Flex vertical style={{ minHeight: '100vh', padding: isMobile ? 16 : 24, boxSizing: 'border-box' }}>
+    <Flex
+      vertical
+      className={styles.screen}
+      style={{
+        padding: isMobile ? 16 : 24,
+        paddingBottom: `calc(${isMobile ? 16 : 24}px + env(safe-area-inset-bottom))`,
+        boxSizing: 'border-box',
+      }}
+    >
       <Flex justify="flex-end" gap={4}>
         <SoundToggle />
         <ThemeSwitcher />
       </Flex>
 
       <Flex flex={1} align="center" justify="center">
-        <Row gutter={[64, 32]} align="middle" style={{ width: '100%', maxWidth: 960 }}>
+        {/* No horizontal gutter on phones: its negative side margins would overflow the screen. */}
+        <Row gutter={[isMobile ? 0 : 64, 32]} align="middle" style={{ width: '100%', maxWidth: 960 }}>
           {!isMobile && (
             <Col md={12}>
               <Flex vertical gap={24} align="flex-start">

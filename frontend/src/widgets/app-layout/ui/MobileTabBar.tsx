@@ -23,7 +23,10 @@ export function MobileTabBar({ items, selectedPath }: MobileTabBarProps) {
         zIndex: 10,
         display: 'grid',
         gridTemplateColumns: `repeat(${items.length}, 1fr)`,
-        height: TAB_BAR_HEIGHT,
+        // The iPhone home-indicator area is added on top of the bar, not taken out of it:
+        // with border-box and a fixed height the padding would squeeze the labels.
+        boxSizing: 'border-box',
+        height: `calc(${TAB_BAR_HEIGHT}px + env(safe-area-inset-bottom))`,
         paddingBottom: 'env(safe-area-inset-bottom)',
         background: token.colorBgContainer,
         borderTop: `1px solid ${token.colorBorderSecondary}`,
@@ -43,6 +46,7 @@ export function MobileTabBar({ items, selectedPath }: MobileTabBarProps) {
               justifyContent: 'center',
               gap: 2,
               fontSize: 12,
+              lineHeight: '16px',
               fontWeight: active ? 700 : 600,
               color: active ? token.colorPrimary : token.colorTextSecondary,
             }}

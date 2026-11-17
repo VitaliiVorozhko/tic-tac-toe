@@ -34,7 +34,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const selectedPath = navItems.find((item) => pathname.startsWith(item.path))?.path
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout className={styles.layout}>
       <Layout.Header
         style={{
           display: 'flex',

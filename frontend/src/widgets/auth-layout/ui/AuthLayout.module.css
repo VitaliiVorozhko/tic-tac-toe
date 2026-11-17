@@ -1,0 +1,8 @@
+/* 100vh on phones is the height with the address bar hidden, so the page would be taller than the screen.
+   dvh follows the actually visible height; the vh line is a fallback for older browsers. */
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Safety net: anything wider than the screen is clipped instead of zooming the whole page out. */
+  overflow-x: clip;
+}

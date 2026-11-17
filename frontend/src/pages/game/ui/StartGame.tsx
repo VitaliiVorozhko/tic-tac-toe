@@ -14,7 +14,9 @@ export function StartGame() {
   const { data: profile } = useQuery(profileQueries.detail())
 
   return (
-    <Row gutter={[48, 24]} align="middle" justify="center">
+    // A Row pulls itself out by half the horizontal gutter on each side. On phones there is one column,
+    // so no horizontal gutter: otherwise the row is wider than the screen and the browser zooms the page out.
+    <Row gutter={[isMobile ? 0 : 48, 24]} align="middle" justify="center">
       {!isMobile && (
         <Col md={11} style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Board board={EMPTY_BOARD} />
