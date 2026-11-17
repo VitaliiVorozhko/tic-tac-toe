@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TicTacToe.Api.Domain.Entities;
+using TicTacToe.Api.Domain.Enums;
 
 namespace TicTacToe.Api.Data.Configurations;
 
@@ -8,9 +9,17 @@ public class GameSessionConfiguration : IEntityTypeConfiguration<GameSession>
 {
     public void Configure(EntityTypeBuilder<GameSession> builder)
     {
-        builder.ToTable(t => t.HasCheckConstraint(
-            "CK_GameSessions_Board_Length",
-            $"char_length(\"Board\") = {GameSession.BoardSize}"));
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint(
+                "CK_GameSessions_Board_Length",
+                $"char_length(\"Board\") = {GameSession.BoardSize}");
+
+            // Same rule as GameSession.Start, enforced by the database too: difficulty exists only in bot games.
+            t.HasCheckConstraint(
+                "CK_GameSessions_BotDifficulty_Mode",
+                $"(\"Mode\" = '{GameMode.VsBot}') = (\"BotDifficulty\" IS NOT NULL)");
+        });
 
         builder.HasKey(g => g.Id);
 
@@ -19,6 +28,10 @@ public class GameSessionConfiguration : IEntityTypeConfiguration<GameSession>
             .HasConversion<string>()
             .HasMaxLength(16)
             .IsRequired();
+
+        builder.Property(g => g.BotDifficulty)
+            .HasConversion<string>()
+            .HasMaxLength(16);
 
         builder.Property(g => g.Status)
             .HasConversion<string>()

@@ -1,16 +1,37 @@
-import type { Cell, Game, Move } from '../model/types'
+import type { BotDifficulty, Cell, Game, GameMode, GameSetup, Move } from '../model/types'
 
-export function getGameStatusText(game: Pick<Game, 'status' | 'currentTurn'>): string {
+export const BOT_DIFFICULTIES: BotDifficulty[] = ['Easy', 'Medium', 'Hard']
+
+export function getGameStatusText(game: Pick<Game, 'status' | 'currentTurn' | 'mode'>): string {
+  const vsBot = game.mode === 'VsBot'
   switch (game.status) {
     case 'InProgress':
-      return game.currentTurn === 'X' ? "X's turn (you)" : "O's turn (guest)"
+      if (game.currentTurn === 'X') return vsBot ? 'Your turn (X)' : "X's turn (you)"
+      return vsBot ? 'Bot is thinking…' : "O's turn (guest)"
     case 'XWon':
       return 'X wins. You won!'
     case 'OWon':
-      return 'O wins. You lost.'
+      return vsBot ? 'O wins. The bot won.' : 'O wins. You lost.'
     case 'Draw':
       return "It's a draw."
   }
+}
+
+/** "Two players" or "Bot · Hard": the mode in a few words, for tags and headings. */
+export function getGameModeLabel(mode: GameMode, difficulty: BotDifficulty | null): string {
+  return mode === 'VsBot' ? `Bot · ${difficulty ?? '?'}` : 'Two players'
+}
+
+/** Who plays O: the second player at this screen or the bot. */
+export function getOpponentName(game: Pick<Game, 'mode' | 'botDifficulty'>): string {
+  return game.mode === 'VsBot' ? `Bot (${game.botDifficulty})` : 'Guest'
+}
+
+/** The same mode and difficulty as an existing game: for "Play again". */
+export function getGameSetup(game: Pick<Game, 'mode' | 'botDifficulty'>): GameSetup {
+  return game.mode === 'VsBot' && game.botDifficulty
+    ? { mode: 'VsBot', difficulty: game.botDifficulty }
+    : { mode: 'Hotseat' }
 }
 
 const CELL_NAMES = [
@@ -42,4 +63,26 @@ export function getBoardAtStep(moves: Move[], step: number): Cell[] {
     board[move.position] = move.symbol
   }
   return board
+}
+
+/**
+ * The game as the server had it one move earlier. Used to show a server answer that holds two moves
+ * (the player's and the bot's) one move at a time. No rules are checked: if a move came after,
+ * the game was still going and it was the turn of whoever made that move.
+ */
+export function getGameBeforeLastMove(game: Game): Game {
+  const lastMove = game.moves.at(-1)
+  if (!lastMove) return game
+
+  const moves = game.moves.slice(0, -1)
+  return {
+    ...game,
+    board: getBoardAtStep(moves, moves.length),
+    moves,
+    currentTurn: lastMove.symbol,
+    status: 'InProgress',
+    result: null,
+    winningLine: null,
+    finishedAt: null,
+  }
 }

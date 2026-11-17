@@ -3,17 +3,20 @@ import { PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App, Button, type ButtonProps } from 'antd'
 import { useNavigate } from 'react-router'
-import { gameApi, gameQueries } from '@/entities/game'
+import { gameApi, gameQueries, type GameSetup } from '@/entities/game'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
 
 interface NewGameButtonProps {
+  /** Mode and difficulty of the new game. */
+  setup: GameSetup
   type?: ButtonProps['type']
   size?: ButtonProps['size']
+  block?: boolean
   children?: ReactNode
 }
 
-export function NewGameButton({ type = 'primary', size, children = 'New game' }: NewGameButtonProps) {
+export function NewGameButton({ setup, type = 'primary', size, block, children = 'New game' }: NewGameButtonProps) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { message } = App.useApp()
@@ -32,9 +35,10 @@ export function NewGameButton({ type = 'primary', size, children = 'New game' }:
     <Button
       type={type}
       size={size}
+      block={block}
       icon={<PlusOutlined />}
       loading={createGame.isPending}
-      onClick={() => createGame.mutate()}
+      onClick={() => createGame.mutate(setup)}
     >
       {children}
     </Button>

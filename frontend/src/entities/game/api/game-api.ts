@@ -1,9 +1,13 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { apiRequest } from '@/shared/api'
-import type { Game, GameHistoryItem, PagedResult } from '../model/types'
+import type { Game, GameHistoryItem, GameSetup, PagedResult } from '../model/types'
 
 export const gameApi = {
-  createGame: () => apiRequest<Game>('/games', { method: 'POST' }),
+  createGame: (setup: GameSetup) =>
+    apiRequest<Game>('/games', {
+      method: 'POST',
+      body: { mode: setup.mode, difficulty: setup.mode === 'VsBot' ? setup.difficulty : null },
+    }),
 
   getGame: (gameId: string, signal?: AbortSignal) => apiRequest<Game>(`/games/${gameId}`, { signal }),
 

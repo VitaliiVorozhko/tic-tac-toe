@@ -2,6 +2,7 @@
 
 export type PlayerSymbol = 'X' | 'O'
 export type GameMode = 'Hotseat' | 'VsBot'
+export type BotDifficulty = 'Easy' | 'Medium' | 'Hard'
 export type GameStatus = 'InProgress' | 'XWon' | 'OWon' | 'Draw'
 export type GameResult = 'Win' | 'Loss' | 'Draw'
 
@@ -17,6 +18,8 @@ export interface Move {
 export interface Game {
   id: string
   mode: GameMode
+  /** Set only for 'VsBot' games. */
+  botDifficulty: BotDifficulty | null
   board: Cell[]
   currentTurn: PlayerSymbol
   status: GameStatus
@@ -30,6 +33,8 @@ export interface Game {
 export interface GameHistoryItem {
   id: string
   mode: GameMode
+  /** Set only for 'VsBot' games. */
+  botDifficulty: BotDifficulty | null
   status: GameStatus
   result: GameResult
   movesCount: number
@@ -43,3 +48,6 @@ export interface PagedResult<T> {
   pageSize: number
   totalCount: number
 }
+
+/** What the player picks before a game starts. */
+export type GameSetup = { mode: 'Hotseat' } | { mode: 'VsBot'; difficulty: BotDifficulty }

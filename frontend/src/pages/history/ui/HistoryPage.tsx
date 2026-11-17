@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react'
+import { PlusOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Empty, Flex, Table, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Empty, Flex, Grid, Table, type TableColumnsType } from 'antd'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { GameResultTag, gameQueries, type GameHistoryItem } from '@/entities/game'
+import { GameModeTag, GameResultTag, gameQueries, type GameHistoryItem } from '@/entities/game'
 import { profileQueries, StatsSummary } from '@/entities/user'
-import { NewGameButton } from '@/features/create-game'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { formatDateTime } from '@/shared/lib'
@@ -12,7 +13,8 @@ import { PageTitle } from '@/shared/ui'
 const DEFAULT_PAGE_SIZE = 10
 const MAX_PAGE_SIZE = 50
 
-const columns: TableColumnsType<GameHistoryItem> = [
+/** On phones a separate "Mode" column does not fit, so the mode tag goes under the result. */
+const getColumns = (isMobile: boolean): TableColumnsType<GameHistoryItem> => [
   {
     title: 'Finished',
     dataIndex: 'finishedAt',
@@ -21,8 +23,27 @@ const columns: TableColumnsType<GameHistoryItem> = [
   {
     title: 'Result',
     dataIndex: 'result',
-    render: (_, game) => <GameResultTag result={game.result} />,
+    render: (_, game) =>
+      isMobile ? (
+        <Flex vertical align="flex-start" gap={4}>
+          <GameResultTag result={game.result} />
+          <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
+        </Flex>
+      ) : (
+        <GameResultTag result={game.result} />
+      ),
   },
+  ...(isMobile
+    ? []
+    : [
+        {
+          title: 'Mode',
+          key: 'mode',
+          render: (_: unknown, game: GameHistoryItem) => (
+            <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
+          ),
+        },
+      ]),
   {
     title: 'Moves',
     dataIndex: 'movesCount',
@@ -40,6 +61,17 @@ const columns: TableColumnsType<GameHistoryItem> = [
   },
 ]
 
+/** Goes to the start screen, where the mode and difficulty are picked. */
+function StartGameLink({ children }: { children: ReactNode }) {
+  return (
+    <Link to={routes.game}>
+      <Button type="primary" icon={<PlusOutlined />}>
+        {children}
+      </Button>
+    </Link>
+  )
+}
+
 function readPositiveInt(value: string | null, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
   const parsed = Number(value)
   return Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, max) : fallback
@@ -51,6 +83,7 @@ export function HistoryPage() {
   const page = readPositiveInt(searchParams.get('page'), 1)
   const pageSize = readPositiveInt(searchParams.get('pageSize'), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
   const navigate = useNavigate()
+  const isMobile = Grid.useBreakpoint().sm === false
 
   const { data, error, isPending, isFetching, refetch } = useQuery(gameQueries.history(page, pageSize))
   const { data: profile } = useQuery(profileQueries.detail())
@@ -61,7 +94,7 @@ export function HistoryPage() {
         <PageTitle level={2} style={{ margin: 0 }}>
           Games history
         </PageTitle>
-        <NewGameButton>New game</NewGameButton>
+        <StartGameLink>New game</StartGameLink>
       </Flex>
 
       {profile && profile.stats.gamesPlayed > 0 && (
@@ -82,7 +115,7 @@ export function HistoryPage() {
       <Card styles={{ body: { padding: 0 } }} style={{ overflow: 'hidden' }}>
         <Table<GameHistoryItem>
           rowKey="id"
-          columns={columns}
+          columns={getColumns(isMobile)}
           dataSource={data?.items}
           loading={isPending || isFetching}
           onRow={(game) => ({
@@ -103,7 +136,7 @@ export function HistoryPage() {
           locale={{
             emptyText: (
               <Empty description="No finished games yet" style={{ padding: '24px 0' }}>
-                <NewGameButton>Play your first game</NewGameButton>
+                <StartGameLink>Play your first game</StartGameLink>
               </Empty>
             ),
           }}

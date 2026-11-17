@@ -34,6 +34,10 @@ namespace TicTacToe.Api.Data.Migrations
                         .HasColumnType("character(9)")
                         .IsFixedLength();
 
+                    b.Property<string>("BotDifficulty")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -65,6 +69,8 @@ namespace TicTacToe.Api.Data.Migrations
                     b.ToTable("GameSessions", t =>
                         {
                             t.HasCheckConstraint("CK_GameSessions_Board_Length", "char_length(\"Board\") = 9");
+
+                            t.HasCheckConstraint("CK_GameSessions_BotDifficulty_Mode", "(\"Mode\" = 'VsBot') = (\"BotDifficulty\" IS NOT NULL)");
                         });
                 });
 

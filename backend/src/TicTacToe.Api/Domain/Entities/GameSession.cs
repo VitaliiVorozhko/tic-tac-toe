@@ -1,3 +1,4 @@
+using TicTacToe.Api.Domain.Bot;
 using TicTacToe.Api.Domain.Enums;
 
 namespace TicTacToe.Api.Domain.Entities;
@@ -10,12 +11,18 @@ public class GameSession
     /// <summary>The owner always plays X and moves first; profile statistics are counted for this side.</summary>
     public const PlayerSymbol OwnerSymbol = PlayerSymbol.X;
 
+    /// <summary>In <see cref="GameMode.VsBot"/> the computer plays the other side.</summary>
+    public const PlayerSymbol BotSymbol = PlayerSymbol.O;
+
     public Guid Id { get; set; }
 
     public Guid OwnerId { get; set; }
     public User Owner { get; set; } = null!;
 
     public GameMode Mode { get; set; }
+
+    /// <summary>Set only for <see cref="GameMode.VsBot"/> games.</summary>
+    public BotDifficulty? BotDifficulty { get; set; }
 
     /// <summary>9 cells row by row: 'X', 'O' or <see cref="EmptyCell"/>.</summary>
     public string Board { get; set; } = new(EmptyCell, BoardSize);
@@ -30,14 +37,51 @@ public class GameSession
 
     public List<Move> Moves { get; set; } = [];
 
-    public static GameSession Start(Guid ownerId, GameMode mode, DateTime now) => new()
-    {
-        Id = Guid.CreateVersion7(),
-        OwnerId = ownerId,
-        Mode = mode,
-        CreatedAt = now
-    };
+    public bool IsBotTurn => Mode == GameMode.VsBot && Status == GameStatus.InProgress && CurrentTurn == BotSymbol;
 
+    /// <exception cref="ArgumentException">Difficulty is missing for a bot game or given for a hotseat game.</exception>
+    public static GameSession Start(Guid ownerId, GameMode mode, BotDifficulty? botDifficulty, DateTime now)
+    {
+        if ((mode == GameMode.VsBot) != botDifficulty.HasValue)
+        {
+            throw new ArgumentException("Bot difficulty must be set for bot games and only for them.", nameof(botDifficulty));
+        }
+
+        return new GameSession
+        {
+            Id = Guid.CreateVersion7(),
+            OwnerId = ownerId,
+            Mode = mode,
+            BotDifficulty = botDifficulty,
+            CreatedAt = now
+        };
+    }
+
+    /// <summary>
+    /// One turn of the player at this screen. In a bot game the bot answers in the same call,
+    /// so a game never waits for the bot between requests.
+    /// </summary>
+    /// <returns>The new moves: the player's move and, if the game goes on, the bot's reply.</returns>
+    /// <exception cref="GameRuleException">The move is not allowed.</exception>
+    public IReadOnlyList<Move> PlayTurn(int position, GameBot bot, DateTime now)
+    {
+        if (IsBotTurn)
+        {
+            throw new GameRuleException("It is the bot's turn.");
+        }
+
+        var moves = new List<Move> { MakeMove(position, now) };
+
+        if (IsBotTurn)
+        {
+            var botPosition = bot.ChooseMove(Board, BotSymbol, BotDifficulty!.Value);
+            moves.Add(MakeMove(botPosition, now));
+        }
+
+        return moves;
+    }
+
+    /// <summary>Places the symbol of whoever's turn it is. Low-level: bot games go through <see cref="PlayTurn"/>.</summary>
     /// <exception cref="GameRuleException">The move is not allowed.</exception>
     public Move MakeMove(int position, DateTime now)
     {

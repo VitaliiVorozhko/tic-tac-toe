@@ -7,10 +7,11 @@ namespace TicTacToe.Api.Features.Games;
 [Route("api/games")]
 public class GamesController(GameService gameService) : ControllerBase
 {
+    // The body is optional (nullable): an empty POST starts a hotseat game.
     [HttpPost]
-    public async Task<ActionResult<GameDto>> Create(CancellationToken ct)
+    public async Task<ActionResult<GameDto>> Create(CreateGameRequest? request, CancellationToken ct)
     {
-        var game = await gameService.CreateAsync(User.GetUserId(), ct);
+        var game = await gameService.CreateAsync(User.GetUserId(), request ?? new CreateGameRequest(), ct);
         return CreatedAtAction(nameof(Get), new { id = game.Id }, game);
     }
 

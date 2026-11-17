@@ -17,6 +17,7 @@ public class HistoryQuery
 public record GameHistoryItemDto(
     Guid Id,
     GameMode Mode,
+    BotDifficulty? BotDifficulty,
     GameStatus Status,
     GameResult Result,
     int MovesCount,

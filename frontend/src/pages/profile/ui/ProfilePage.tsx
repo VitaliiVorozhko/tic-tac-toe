@@ -1,7 +1,23 @@
+import type { ReactNode } from 'react'
+import { RobotOutlined, TeamOutlined } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Avatar, Button, Card, Col, Descriptions, Flex, Progress, Result, Row, Skeleton, Typography, theme } from 'antd'
+import {
+  Avatar,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Divider,
+  Flex,
+  Progress,
+  Result,
+  Row,
+  Skeleton,
+  Typography,
+  theme,
+} from 'antd'
 import { Link } from 'react-router'
-import { getWinRate, profileQueries, StatsSummary } from '@/entities/user'
+import { getWinRate, profileQueries, StatsSummary, type ProfileStats } from '@/entities/user'
 import { EditDisplayNameForm } from '@/features/edit-profile'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
@@ -86,12 +102,40 @@ export function ProfilePage() {
                 <StatsSummary stats={profile.stats} />
               </div>
             </Flex>
+            <Divider titlePlacement="start" plain>
+              By mode
+            </Divider>
+            <Row gutter={[24, 20]}>
+              <Col xs={24} sm={12}>
+                <ModeStats icon={<TeamOutlined />} title="Two players" stats={profile.statsByMode.hotseat} />
+              </Col>
+              <Col xs={24} sm={12}>
+                <ModeStats icon={<RobotOutlined />} title="Vs bot" stats={profile.statsByMode.vsBot} />
+              </Col>
+            </Row>
             <Typography.Paragraph type="secondary" style={{ marginTop: 20, marginBottom: 0 }}>
               Results are counted for your side (X) in finished games.
             </Typography.Paragraph>
           </Card>
         </Col>
       </Row>
+    </Flex>
+  )
+}
+
+function ModeStats({ icon, title, stats }: { icon: ReactNode; title: string; stats: ProfileStats }) {
+  return (
+    <Flex vertical gap={8}>
+      <Typography.Text strong>
+        {icon} {title}
+        {stats.gamesPlayed > 0 && (
+          <Typography.Text type="secondary" style={{ fontWeight: 'normal' }}>
+            {' '}
+            · {getWinRate(stats)}% win rate
+          </Typography.Text>
+        )}
+      </Typography.Text>
+      <StatsSummary stats={stats} size="small" />
     </Flex>
   )
 }

@@ -1,16 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using TicTacToe.Api.Common.Errors;
 using TicTacToe.Api.Data;
+using TicTacToe.Api.Domain.Bot;
 using TicTacToe.Api.Domain.Entities;
-using TicTacToe.Api.Domain.Enums;
 
 namespace TicTacToe.Api.Features.Games;
 
-public class GameService(AppDbContext db, TimeProvider timeProvider)
+public class GameService(AppDbContext db, GameBot bot, TimeProvider timeProvider)
 {
-    public async Task<GameDto> CreateAsync(Guid userId, CancellationToken ct)
+    public async Task<GameDto> CreateAsync(Guid userId, CreateGameRequest request, CancellationToken ct)
     {
-        var game = GameSession.Start(userId, GameMode.Hotseat, Now());
+        var game = GameSession.Start(userId, request.Mode, request.Difficulty, Now());
 
         db.GameSessions.Add(game);
         await db.SaveChangesAsync(ct);
@@ -29,8 +29,9 @@ public class GameService(AppDbContext db, TimeProvider timeProvider)
         var game = await FindOwnedGameAsync(userId, gameId, ct);
 
         // Throws GameRuleException (409) before anything is saved.
-        var move = game.MakeMove(position, Now());
-        db.Moves.Add(move);
+        // In a bot game this is the player's move plus the bot's reply, saved together in one transaction.
+        var moves = game.PlayTurn(position, bot, Now());
+        db.Moves.AddRange(moves);
 
         try
         {

@@ -5,6 +5,27 @@ using TicTacToe.Api.Domain.Enums;
 
 namespace TicTacToe.Api.Features.Games;
 
+/// <summary>An empty body starts a hotseat game, as before bot games existed.</summary>
+public record CreateGameRequest(
+    [EnumDataType(typeof(GameMode))]
+    GameMode Mode = GameMode.Hotseat,
+    [EnumDataType(typeof(BotDifficulty))]
+    BotDifficulty? Difficulty = null) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Mode == GameMode.VsBot && Difficulty is null)
+        {
+            yield return new ValidationResult("Choose a difficulty for a game against the bot.", [nameof(Difficulty)]);
+        }
+
+        if (Mode == GameMode.Hotseat && Difficulty is not null)
+        {
+            yield return new ValidationResult("A two-player game has no difficulty.", [nameof(Difficulty)]);
+        }
+    }
+}
+
 /// <param name="Position">Nullable, so a missing value is a 400 rather than a move to cell 0.</param>
 public record MakeMoveRequest(
     [Required]
@@ -16,6 +37,7 @@ public record MoveDto(int Order, int Position, PlayerSymbol Symbol, DateTime Cre
 public record GameDto(
     Guid Id,
     GameMode Mode,
+    BotDifficulty? BotDifficulty,
     string?[] Board,
     PlayerSymbol CurrentTurn,
     GameStatus Status,
@@ -28,6 +50,7 @@ public record GameDto(
     public static GameDto From(GameSession game) => new(
         game.Id,
         game.Mode,
+        game.BotDifficulty,
         game.Board.Select(c => c == GameSession.EmptyCell ? null : c.ToString()).ToArray(),
         game.CurrentTurn,
         game.Status,

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using TicTacToe.Api.Common.Errors;
 using TicTacToe.Api.Common.Security;
 using TicTacToe.Api.Data;
+using TicTacToe.Api.Domain.Bot;
 using TicTacToe.Api.Domain.Entities;
 using TicTacToe.Api.Features.Auth;
 using TicTacToe.Api.Features.Games;
@@ -18,6 +19,8 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 
 builder.Services.AddSingleton(TimeProvider.System);
+// Random.Shared is thread-safe, so one bot instance serves all requests.
+builder.Services.AddSingleton(new GameBot(Random.Shared));
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddJwtAuthentication();
 

@@ -11,6 +11,7 @@ import { Alert, Button, Card, Flex, Grid, Result, Skeleton, Slider, Space, Typog
 import { Link, useParams } from 'react-router'
 import {
   Board,
+  GameModeTag,
   GameResultTag,
   describeMove,
   gameQueries,
@@ -66,6 +67,7 @@ function Replay({ game }: { game: Game }) {
           Game replay
         </PageTitle>
         {game.result && <GameResultTag result={game.result} />}
+        <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
         <Typography.Text type="secondary">
           {formatDateTime(game.finishedAt ?? game.createdAt)}
         </Typography.Text>

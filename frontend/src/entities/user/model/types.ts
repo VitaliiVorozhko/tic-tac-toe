@@ -10,7 +10,10 @@ export interface Profile {
   username: string
   displayName: string
   createdAt: string
+  /** All finished games together. */
   stats: ProfileStats
+  /** The same numbers split by game mode. */
+  statsByMode: { hotseat: ProfileStats; vsBot: ProfileStats }
 }
 
 export interface UpdateProfileData {

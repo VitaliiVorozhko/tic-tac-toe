@@ -27,6 +27,7 @@ public class HistoryService(AppDbContext db)
             {
                 g.Id,
                 g.Mode,
+                g.BotDifficulty,
                 g.Status,
                 MovesCount = g.Moves.Count,
                 g.CreatedAt,
@@ -39,6 +40,7 @@ public class HistoryService(AppDbContext db)
             .Select(r => new GameHistoryItemDto(
                 r.Id,
                 r.Mode,
+                r.BotDifficulty,
                 r.Status,
                 GameRules.ResultForOwner(r.Status)!.Value,
                 r.MovesCount,
