@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { App as AntApp, ConfigProvider } from 'antd'
 import { queryClient, tokenStorage } from '@/shared/api'
+import { AppThemeContext, appThemes, useResolvedThemeId, type AppTheme } from '@/shared/theme'
 
 interface AppProvidersProps {
   children: ReactNode
@@ -9,12 +10,16 @@ interface AppProvidersProps {
 
 export function AppProviders({ children }: AppProvidersProps) {
   useClearCacheOnLogout()
+  const theme = appThemes[useResolvedThemeId()]
+  usePageBackground(theme)
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider theme={{ token: { colorPrimary: '#5b5bd6', borderRadius: 8 } }}>
-        <AntApp>{children}</AntApp>
-      </ConfigProvider>
+      <AppThemeContext.Provider value={theme}>
+        <ConfigProvider theme={theme.antd}>
+          <AntApp>{children}</AntApp>
+        </ConfigProvider>
+      </AppThemeContext.Provider>
     </QueryClientProvider>
   )
 }
@@ -28,4 +33,15 @@ function useClearCacheOnLogout() {
       }),
     [],
   )
+}
+
+/** The page background and native controls live outside Ant Design components. */
+function usePageBackground(theme: AppTheme) {
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.theme = theme.id
+    root.style.colorScheme = theme.isDark ? 'dark' : 'light'
+    document.body.style.background = theme.pageBackground
+    document.body.style.backgroundAttachment = 'fixed'
+  }, [theme])
 }

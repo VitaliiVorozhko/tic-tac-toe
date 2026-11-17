@@ -1,0 +1,71 @@
+import type { ReactNode } from 'react'
+import { theme } from 'antd'
+import { Link } from 'react-router'
+
+export const TAB_BAR_HEIGHT = 64
+
+interface MobileTabBarProps {
+  items: { path: string; label: string; icon: ReactNode }[]
+  selectedPath?: string
+}
+
+/** Bottom navigation for phones, where a top menu would collapse into an overflow button. */
+export function MobileTabBar({ items, selectedPath }: MobileTabBarProps) {
+  const { token } = theme.useToken()
+
+  return (
+    <nav
+      aria-label="Main"
+      style={{
+        position: 'fixed',
+        insetInline: 0,
+        bottom: 0,
+        zIndex: 10,
+        display: 'grid',
+        gridTemplateColumns: `repeat(${items.length}, 1fr)`,
+        height: TAB_BAR_HEIGHT,
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        background: token.colorBgContainer,
+        borderTop: `1px solid ${token.colorBorderSecondary}`,
+      }}
+    >
+      {items.map(({ path, label, icon }) => {
+        const active = path === selectedPath
+        return (
+          <Link
+            key={path}
+            to={path}
+            aria-current={active ? 'page' : undefined}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 2,
+              fontSize: 12,
+              fontWeight: active ? 700 : 600,
+              color: active ? token.colorPrimary : token.colorTextSecondary,
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 56,
+                height: 30,
+                fontSize: 20,
+                borderRadius: 15,
+                background: active ? token.colorPrimaryBg : 'transparent',
+              }}
+            >
+              {icon}
+            </span>
+            {label}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}

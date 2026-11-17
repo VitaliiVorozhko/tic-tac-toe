@@ -7,12 +7,13 @@ import {
   StepForwardOutlined,
 } from '@ant-design/icons'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Flex, Result, Skeleton, Slider, Space, Typography } from 'antd'
+import { Alert, Button, Card, Flex, Grid, Result, Skeleton, Slider, Space, Typography } from 'antd'
 import { Link, useParams } from 'react-router'
 import { Board, GameResultTag, gameQueries, getBoardAtStep, getGameStatusText, type Game } from '@/entities/game'
 import { getErrorMessage, isApiError } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { formatDateTime } from '@/shared/lib'
+import { PageTitle } from '@/shared/ui'
 
 export function GameReplayPage() {
   const { gameId = '' } = useParams()
@@ -48,13 +49,14 @@ function Replay({ game }: { game: Game }) {
   const board = getBoardAtStep(game.moves, step)
   const lastMove = step > 0 ? game.moves[step - 1] : null
   const isFinalStep = step === totalSteps
+  const isMobile = Grid.useBreakpoint().md === false
 
   return (
     <Flex vertical gap={16}>
       <Space wrap align="center">
-        <Typography.Title level={2} style={{ margin: 0 }}>
+        <PageTitle level={2} style={{ margin: 0 }}>
           Game replay
-        </Typography.Title>
+        </PageTitle>
         {game.result && <GameResultTag result={game.result} />}
         <Typography.Text type="secondary">
           {formatDateTime(game.finishedAt ?? game.createdAt)}
@@ -74,26 +76,26 @@ function Replay({ game }: { game: Game }) {
         />
       )}
 
-      <Flex wrap gap={32} align="flex-start" justify="center">
+      <Flex wrap gap={24} align="flex-start" justify="center">
         <Board
           board={board}
           highlightedCell={lastMove?.position}
           winningLine={isFinalStep ? game.winningLine : null}
         />
 
-        <Card style={{ width: 300 }}>
+        <Card style={{ width: isMobile ? '100%' : 320, maxWidth: 440 }}>
           <Flex vertical gap={16}>
             <div>
               <Typography.Text type="secondary">
                 Move {step} of {totalSteps}
               </Typography.Text>
-              <Typography.Title level={4} style={{ margin: 0 }}>
+              <PageTitle level={3} style={{ margin: 0 }}>
                 {step === 0
                   ? 'Empty board'
                   : isFinalStep
                     ? getGameStatusText(game)
                     : `${lastMove?.symbol} took ${describeCell(lastMove!.position)}`}
-              </Typography.Title>
+              </PageTitle>
             </div>
 
             <Slider min={0} max={totalSteps} value={step} onChange={setStep} tooltip={{ open: false }} />

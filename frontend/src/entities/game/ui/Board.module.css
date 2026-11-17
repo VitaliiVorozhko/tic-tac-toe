@@ -3,35 +3,41 @@
   /* Fixed rows: otherwise an empty row is shorter than a filled one. */
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  gap: 8px;
-  width: min(100%, 336px);
+  box-sizing: border-box;
+  width: min(100%, var(--board-max));
   aspect-ratio: 1;
+  /* Symbol size follows the board width (cqi units), not the viewport. */
+  container-type: inline-size;
+  background: var(--board-frame-bg);
+  border: 1px solid var(--board-frame-border);
 }
 
 .cell {
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   padding: 0;
-  font-size: clamp(40px, 12vw, 64px);
-  font-weight: 700;
+  margin: 0;
+  border: 0;
+  font-family: var(--board-font);
   line-height: 1;
-  border: 2px solid var(--board-border);
-  border-radius: 12px;
-  background: var(--board-bg);
+  background: var(--board-cell-bg);
   cursor: default;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color 0.15s;
 }
 
 .clickable {
   cursor: pointer;
 }
 
-.clickable:hover,
-.clickable:focus-visible {
-  border-color: var(--board-accent);
-  background: var(--board-hover);
-  outline: none;
+.clickable:hover {
+  background: var(--board-cell-hover);
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--board-focus);
+  outline-offset: -6px;
 }
 
 .x {
@@ -43,10 +49,48 @@
 }
 
 .winning {
-  border-color: var(--board-win-border);
   background: var(--board-win-bg);
+  box-shadow: inset 0 0 0 3px var(--board-win-border);
 }
 
 .last {
-  box-shadow: inset 0 0 0 3px var(--board-accent);
+  outline: 3px dashed var(--board-last);
+  outline-offset: -10px;
+}
+
+/* Notebook: a grid drawn in pen on squared paper, symbols in handwriting. */
+.notebook {
+  padding: 7%;
+  border-radius: 14px;
+}
+
+.notebook .cell {
+  font-size: 30cqi;
+  font-weight: 600;
+}
+
+.notebook .cell:not(:nth-child(3n)) {
+  border-right: 3px solid var(--board-line);
+}
+
+.notebook .cell:nth-child(-n + 6) {
+  border-bottom: 3px solid var(--board-line);
+}
+
+/* Evening: soft separate cushions on a blanket. */
+/* cqi units would resolve against an ancestor here, not the board itself, so spacing uses % and px. */
+.cushion {
+  gap: 10px;
+  padding: 3.5%;
+  border-radius: 28px;
+}
+
+.cushion .cell {
+  font-size: 17cqi;
+  font-weight: 700;
+  border-radius: 20px;
+}
+
+.cushion .last {
+  outline-style: solid;
 }

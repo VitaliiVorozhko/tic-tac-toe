@@ -1,25 +1,35 @@
 import type { ReactNode } from 'react'
 import { HistoryOutlined, PlayCircleOutlined, UserOutlined } from '@ant-design/icons'
-import { Layout, Menu, Space, Typography, theme } from 'antd'
+import { Grid, Layout, Menu, Space, Typography, theme } from 'antd'
 import type { MenuProps } from 'antd'
 import { Link, useLocation } from 'react-router'
 import { useCurrentUser } from '@/entities/session'
 import { LogoutButton } from '@/features/logout'
+import { ThemeSwitcher } from '@/features/switch-theme'
 import { routes } from '@/shared/config'
+import { Brand } from '@/shared/ui'
+import { MobileTabBar, TAB_BAR_HEIGHT } from './MobileTabBar'
 
-const menuItems: MenuProps['items'] = [
-  { key: routes.game, icon: <PlayCircleOutlined />, label: <Link to={routes.game}>Play</Link> },
-  { key: routes.history, icon: <HistoryOutlined />, label: <Link to={routes.history}>History</Link> },
-  { key: routes.profile, icon: <UserOutlined />, label: <Link to={routes.profile}>Profile</Link> },
+const navItems = [
+  { path: routes.game, label: 'Play', icon: <PlayCircleOutlined /> },
+  { path: routes.history, label: 'History', icon: <HistoryOutlined /> },
+  { path: routes.profile, label: 'Profile', icon: <UserOutlined /> },
 ]
+
+const menuItems: MenuProps['items'] = navItems.map(({ path, label, icon }) => ({
+  key: path,
+  icon,
+  label: <Link to={path}>{label}</Link>,
+}))
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const { data: user } = useCurrentUser()
   const { token } = theme.useToken()
+  const isMobile = Grid.useBreakpoint().md === false
 
   // "/game/123" highlights "Play", "/history/123" highlights "History".
-  const selectedKey = [routes.game, routes.history, routes.profile].find((key) => pathname.startsWith(key))
+  const selectedPath = navItems.find((item) => pathname.startsWith(item.path))?.path
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -27,33 +37,48 @@ export function AppLayout({ children }: { children: ReactNode }) {
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 24,
-          paddingInline: 24,
-          background: token.colorBgContainer,
+          gap: isMobile ? 8 : 32,
+          paddingInline: isMobile ? 16 : 24,
           borderBottom: `1px solid ${token.colorBorderSecondary}`,
         }}
       >
-        <Link to={routes.game}>
-          <Typography.Text strong style={{ fontSize: 18, whiteSpace: 'nowrap' }}>
-            Tic Tac Toe
-          </Typography.Text>
+        <Link to={routes.game} aria-label="Tic Tac Toe home">
+          <Brand size={isMobile ? 20 : 22} />
         </Link>
-        <Menu
-          mode="horizontal"
-          items={menuItems}
-          selectedKeys={selectedKey ? [selectedKey] : []}
-          style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
-        />
-        <Space>
-          {user && (
+        {isMobile ? (
+          <div style={{ flex: 1 }} />
+        ) : (
+          <Menu
+            mode="horizontal"
+            items={menuItems}
+            selectedKeys={selectedPath ? [selectedPath] : []}
+            style={{ flex: 1, minWidth: 0, borderBottom: 'none' }}
+          />
+        )}
+        <Space size={isMobile ? 4 : 12}>
+          {user && !isMobile && (
             <Link to={routes.profile}>
               <Typography.Text>{user.displayName}</Typography.Text>
             </Link>
           )}
-          <LogoutButton />
+          <ThemeSwitcher />
+          <LogoutButton compact={isMobile} />
         </Space>
       </Layout.Header>
-      <Layout.Content style={{ padding: 24, maxWidth: 960, width: '100%', margin: '0 auto' }}>{children}</Layout.Content>
+
+      <Layout.Content
+        style={{
+          width: '100%',
+          maxWidth: 1080,
+          margin: '0 auto',
+          boxSizing: 'border-box',
+          padding: isMobile ? `16px 16px calc(${TAB_BAR_HEIGHT + 24}px + env(safe-area-inset-bottom))` : '32px 24px',
+        }}
+      >
+        {children}
+      </Layout.Content>
+
+      {isMobile && <MobileTabBar items={navItems} selectedPath={selectedPath} />}
     </Layout>
   )
 }

@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Empty, Table, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Empty, Flex, Table, type TableColumnsType } from 'antd'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { GameResultTag, gameQueries, type GameHistoryItem } from '@/entities/game'
+import { profileQueries, StatsSummary } from '@/entities/user'
 import { NewGameButton } from '@/features/create-game'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { formatDateTime } from '@/shared/lib'
+import { PageTitle } from '@/shared/ui'
 
 const DEFAULT_PAGE_SIZE = 10
 const MAX_PAGE_SIZE = 50
@@ -25,6 +27,7 @@ const columns: TableColumnsType<GameHistoryItem> = [
     title: 'Moves',
     dataIndex: 'movesCount',
     align: 'right',
+    responsive: ['sm'],
   },
   {
     key: 'replay',
@@ -50,10 +53,22 @@ export function HistoryPage() {
   const navigate = useNavigate()
 
   const { data, error, isPending, isFetching, refetch } = useQuery(gameQueries.history(page, pageSize))
+  const { data: profile } = useQuery(profileQueries.detail())
 
   return (
-    <>
-      <Typography.Title level={2}>Games history</Typography.Title>
+    <Flex vertical gap={20}>
+      <Flex wrap justify="space-between" align="center" gap={12}>
+        <PageTitle level={2} style={{ margin: 0 }}>
+          Games history
+        </PageTitle>
+        <NewGameButton>New game</NewGameButton>
+      </Flex>
+
+      {profile && profile.stats.gamesPlayed > 0 && (
+        <Card size="small">
+          <StatsSummary stats={profile.stats} showWinRate />
+        </Card>
+      )}
 
       {error && (
         <Alert
@@ -61,37 +76,39 @@ export function HistoryPage() {
           showIcon
           title={getErrorMessage(error)}
           action={<Button size="small" onClick={() => refetch()}>Retry</Button>}
-          style={{ marginBottom: 16 }}
         />
       )}
 
-      <Table<GameHistoryItem>
-        rowKey="id"
-        columns={columns}
-        dataSource={data?.items}
-        loading={isPending || isFetching}
-        onRow={(game) => ({
-          onClick: () => navigate(routes.historyGame(game.id)),
-          style: { cursor: 'pointer' },
-        })}
-        pagination={{
-          current: page,
-          pageSize,
-          total: data?.totalCount ?? 0,
-          showSizeChanger: true,
-          pageSizeOptions: [10, 20, 50],
-          hideOnSinglePage: true,
-          onChange: (nextPage, nextPageSize) =>
-            setSearchParams({ page: String(nextPageSize === pageSize ? nextPage : 1), pageSize: String(nextPageSize) }),
-        }}
-        locale={{
-          emptyText: (
-            <Empty description="No finished games yet">
-              <NewGameButton>Play your first game</NewGameButton>
-            </Empty>
-          ),
-        }}
-      />
-    </>
+      <Card styles={{ body: { padding: 0 } }} style={{ overflow: 'hidden' }}>
+        <Table<GameHistoryItem>
+          rowKey="id"
+          columns={columns}
+          dataSource={data?.items}
+          loading={isPending || isFetching}
+          onRow={(game) => ({
+            onClick: () => navigate(routes.historyGame(game.id)),
+            style: { cursor: 'pointer' },
+          })}
+          pagination={{
+            current: page,
+            pageSize,
+            total: data?.totalCount ?? 0,
+            showSizeChanger: true,
+            pageSizeOptions: [10, 20, 50],
+            hideOnSinglePage: true,
+            style: { paddingInline: 16 },
+            onChange: (nextPage, nextPageSize) =>
+              setSearchParams({ page: String(nextPageSize === pageSize ? nextPage : 1), pageSize: String(nextPageSize) }),
+          }}
+          locale={{
+            emptyText: (
+              <Empty description="No finished games yet" style={{ padding: '24px 0' }}>
+                <NewGameButton>Play your first game</NewGameButton>
+              </Empty>
+            ),
+          }}
+        />
+      </Card>
+    </Flex>
   )
 }

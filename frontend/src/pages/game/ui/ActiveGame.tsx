@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Button, Card, Flex, Result, Skeleton, Space, Typography } from 'antd'
+import { Badge, Button, Card, Flex, Grid, Result, Skeleton, Space, Typography } from 'antd'
 import { Link } from 'react-router'
 import { GameResultTag, gameQueries, getGameStatusText, type Game, type PlayerSymbol } from '@/entities/game'
 import { useCurrentUser } from '@/entities/session'
@@ -7,9 +7,12 @@ import { NewGameButton } from '@/features/create-game'
 import { PlayableBoard } from '@/features/make-move'
 import { getErrorMessage, isApiError } from '@/shared/api'
 import { routes } from '@/shared/config'
+import { useAppTheme } from '@/shared/theme'
+import { PageTitle } from '@/shared/ui'
 
 export function ActiveGame({ gameId }: { gameId: string }) {
   const { data: game, error, isPending, refetch } = useQuery(gameQueries.detail(gameId))
+  const isMobile = Grid.useBreakpoint().md === false
 
   if (isPending) {
     return <Skeleton active paragraph={{ rows: 8 }} />
@@ -37,25 +40,25 @@ export function ActiveGame({ gameId }: { gameId: string }) {
   }
 
   return (
-    <Flex wrap gap={32} align="flex-start" justify="center">
+    <Flex wrap gap={24} align="flex-start" justify="center">
       <PlayableBoard game={game} />
-      <GameInfo game={game} />
+      <GameInfo game={game} width={isMobile ? '100%' : 320} />
     </Flex>
   )
 }
 
-function GameInfo({ game }: { game: Game }) {
+function GameInfo({ game, width }: { game: Game; width: number | string }) {
   const { data: user } = useCurrentUser()
   const isFinished = game.status !== 'InProgress'
 
   return (
-    <Card style={{ width: 300 }}>
+    <Card style={{ width, maxWidth: 440 }}>
       <Flex vertical gap={16}>
         <div>
           <Typography.Text type="secondary">{isFinished ? 'Game over' : 'Now playing'}</Typography.Text>
-          <Typography.Title level={4} style={{ margin: 0 }}>
+          <PageTitle level={3} style={{ margin: 0 }}>
             {getGameStatusText(game)}
-          </Typography.Title>
+          </PageTitle>
         </div>
 
         <Flex vertical gap={8}>
@@ -84,14 +87,25 @@ function GameInfo({ game }: { game: Game }) {
 }
 
 function PlayerRow({ symbol, name, game }: { symbol: PlayerSymbol; name: string; game: Game }) {
+  const { board } = useAppTheme()
   const isTurn = game.status === 'InProgress' && game.currentTurn === symbol
 
   return (
-    <Flex justify="space-between" align="center">
+    <Flex justify="space-between" align="center" gap={8}>
       <Space>
-        <Typography.Text strong style={{ fontSize: 18, width: 20, display: 'inline-block' }}>
+        <span
+          style={{
+            display: 'inline-block',
+            width: 24,
+            fontFamily: board.symbolFont,
+            fontSize: 24,
+            fontWeight: 700,
+            lineHeight: 1,
+            color: symbol === 'X' ? board.x : board.o,
+          }}
+        >
           {symbol}
-        </Typography.Text>
+        </span>
         <Typography.Text>{name}</Typography.Text>
       </Space>
       {isTurn && <Badge status="processing" text="to move" />}

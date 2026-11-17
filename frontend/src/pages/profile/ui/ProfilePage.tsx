@@ -1,13 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Descriptions, Flex, Result, Skeleton, Statistic, Typography } from 'antd'
+import { Avatar, Button, Card, Col, Descriptions, Flex, Progress, Result, Row, Skeleton, Typography, theme } from 'antd'
 import { Link } from 'react-router'
-import { profileQueries, type ProfileStats } from '@/entities/user'
+import { getWinRate, profileQueries, StatsSummary } from '@/entities/user'
 import { EditDisplayNameForm } from '@/features/edit-profile'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
 import { formatDate } from '@/shared/lib'
+import { useAppTheme } from '@/shared/theme'
+import { PageTitle } from '@/shared/ui'
 
 export function ProfilePage() {
+  const { token } = theme.useToken()
+  const { displayFont } = useAppTheme()
   const { data: profile, error, isPending, refetch } = useQuery(profileQueries.detail())
 
   if (isPending) return <Skeleton active paragraph={{ rows: 6 }} />
@@ -24,39 +28,70 @@ export function ProfilePage() {
   }
 
   return (
-    <Flex vertical gap={24}>
-      <Typography.Title level={2} style={{ margin: 0 }}>
+    <Flex vertical gap={20}>
+      <PageTitle level={2} style={{ margin: 0 }}>
         Profile
-      </Typography.Title>
+      </PageTitle>
 
-      <Card title="Account">
-        <Descriptions column={1} style={{ marginBottom: 16 }}>
-          <Descriptions.Item label="Username">{profile.username}</Descriptions.Item>
-          <Descriptions.Item label="Member since">{formatDate(profile.createdAt)}</Descriptions.Item>
-        </Descriptions>
-        <EditDisplayNameForm displayName={profile.displayName} />
-      </Card>
+      <Row gutter={[20, 20]}>
+        <Col xs={24} lg={10}>
+          <Card style={{ height: '100%' }}>
+            <Flex align="center" gap={16} style={{ marginBottom: 20 }}>
+              <Avatar
+                size={64}
+                style={{
+                  flexShrink: 0,
+                  fontFamily: displayFont,
+                  fontSize: 28,
+                  background: token.colorPrimaryBg,
+                  color: token.colorPrimary,
+                }}
+              >
+                {profile.displayName.charAt(0).toUpperCase()}
+              </Avatar>
+              <div style={{ minWidth: 0 }}>
+                <Typography.Title level={4} ellipsis style={{ margin: 0 }}>
+                  {profile.displayName}
+                </Typography.Title>
+                <Typography.Text type="secondary">@{profile.username}</Typography.Text>
+              </div>
+            </Flex>
+            <Descriptions column={1} size="small" style={{ marginBottom: 16 }}>
+              <Descriptions.Item label="Member since">{formatDate(profile.createdAt)}</Descriptions.Item>
+            </Descriptions>
+            <EditDisplayNameForm displayName={profile.displayName} />
+          </Card>
+        </Col>
 
-      <Card title="Statistics" extra={<Link to={routes.history}>View history</Link>}>
-        <StatsView stats={profile.stats} />
-        <Typography.Paragraph type="secondary" style={{ marginTop: 16, marginBottom: 0 }}>
-          Results are counted for your side (X) in finished games.
-        </Typography.Paragraph>
-      </Card>
-    </Flex>
-  )
-}
-
-function StatsView({ stats }: { stats: ProfileStats }) {
-  const winRate = stats.gamesPlayed > 0 ? Math.round((stats.wins / stats.gamesPlayed) * 100) : 0
-
-  return (
-    <Flex wrap gap={32}>
-      <Statistic title="Games played" value={stats.gamesPlayed} />
-      <Statistic title="Wins" value={stats.wins} styles={{ content: { color: '#3f8600' } }} />
-      <Statistic title="Losses" value={stats.losses} styles={{ content: { color: '#cf1322' } }} />
-      <Statistic title="Draws" value={stats.draws} />
-      <Statistic title="Win rate" value={winRate} suffix="%" />
+        <Col xs={24} lg={14}>
+          <Card
+            title="Statistics"
+            extra={<Link to={routes.history}>View history</Link>}
+            style={{ height: '100%' }}
+          >
+            <Flex wrap align="center" gap="24px 40px">
+              <Progress
+                type="circle"
+                percent={getWinRate(profile.stats)}
+                size={128}
+                strokeColor={token.colorPrimary}
+                format={(percent) => (
+                  <Flex vertical align="center">
+                    <span style={{ fontSize: 26, fontWeight: 700 }}>{percent}%</span>
+                    <span style={{ fontSize: 13, color: token.colorTextSecondary }}>win rate</span>
+                  </Flex>
+                )}
+              />
+              <div style={{ flex: '1 1 220px' }}>
+                <StatsSummary stats={profile.stats} />
+              </div>
+            </Flex>
+            <Typography.Paragraph type="secondary" style={{ marginTop: 20, marginBottom: 0 }}>
+              Results are counted for your side (X) in finished games.
+            </Typography.Paragraph>
+          </Card>
+        </Col>
+      </Row>
     </Flex>
   )
 }

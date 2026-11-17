@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { theme } from 'antd'
+import { useAppTheme } from '@/shared/theme'
 import type { Cell } from '../model/types'
 import styles from './Board.module.css'
 
@@ -10,24 +11,45 @@ interface BoardProps {
   disabled?: boolean
   winningLine?: number[] | null
   highlightedCell?: number | null
+  size?: 'large' | 'small'
 }
 
-export function Board({ board, onCellClick, disabled = false, winningLine, highlightedCell }: BoardProps) {
+const MAX_SIZE = { large: 440, small: 240 }
+
+export function Board({
+  board,
+  onCellClick,
+  disabled = false,
+  winningLine,
+  highlightedCell,
+  size = 'large',
+}: BoardProps) {
   const { token } = theme.useToken()
+  const { board: look } = useAppTheme()
 
   const cssVariables = {
-    '--board-bg': token.colorBgContainer,
-    '--board-border': token.colorBorderSecondary,
-    '--board-hover': token.colorPrimaryBg,
-    '--board-accent': token.colorPrimary,
-    '--board-x': token.colorPrimary,
-    '--board-o': token.colorError,
-    '--board-win-bg': token.colorSuccessBg,
-    '--board-win-border': token.colorSuccess,
+    '--board-max': `${MAX_SIZE[size]}px`,
+    '--board-font': look.symbolFont,
+    '--board-x': look.x,
+    '--board-o': look.o,
+    '--board-line': look.line,
+    '--board-frame-bg': look.frameBg,
+    '--board-frame-border': look.frameBorder,
+    '--board-cell-bg': look.cellBg,
+    '--board-cell-hover': look.cellHover,
+    '--board-win-bg': look.winBg,
+    '--board-win-border': look.winBorder,
+    '--board-last': look.lastMove,
+    '--board-focus': token.colorPrimary,
   } as CSSProperties
 
   return (
-    <div className={styles.board} style={cssVariables} role="grid" aria-label="Tic Tac Toe board">
+    <div
+      className={`${styles.board} ${styles[look.variant]}`}
+      style={cssVariables}
+      role="grid"
+      aria-label="Tic Tac Toe board"
+    >
       {board.map((cell, index) => {
         const clickable = !disabled && cell === null && onCellClick !== undefined
         const className = [
