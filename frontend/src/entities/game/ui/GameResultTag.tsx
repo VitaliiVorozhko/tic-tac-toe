@@ -1,13 +1,10 @@
 import { Tag } from 'antd'
+import { useTranslation } from 'react-i18next'
 import type { GameResult } from '../model/types'
 
-const resultView: Record<GameResult, { color: string; label: string }> = {
-  Win: { color: 'success', label: 'Win' },
-  Loss: { color: 'error', label: 'Loss' },
-  Draw: { color: 'default', label: 'Draw' },
-}
+const resultColor: Record<GameResult, string> = { Win: 'success', Loss: 'error', Draw: 'default' }
 
 export function GameResultTag({ result }: { result: GameResult }) {
-  const { color, label } = resultView[result]
-  return <Tag color={color}>{label}</Tag>
+  const { t } = useTranslation()
+  return <Tag color={resultColor[result]}>{t(`game.results.${result}`)}</Tag>
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App } from 'antd'
+import { useTranslation } from 'react-i18next'
 import {
   BOT_THINKING_MS,
   Board,
@@ -25,6 +26,7 @@ const FINALE_SOUND: Record<GameResult, SoundName> = { Win: 'win', Loss: 'loss', 
 /** No optimistic update: the server is the single source of truth for the board. */
 export function PlayableBoard({ game }: PlayableBoardProps) {
   const queryClient = useQueryClient()
+  const { t } = useTranslation()
   const { message } = App.useApp()
   const detailKey = gameQueries.detail(game.id).queryKey
   // Set only when the game ends on this screen, not when a finished game is opened later.
@@ -94,7 +96,8 @@ export function PlayableBoard({ game }: PlayableBoardProps) {
       else show(updatedGame)
     },
     onError: (error) => {
-      message.error(getErrorMessage(error))
+      // A 409 on a move is a rule conflict: the board on screen is out of date.
+      message.error(getErrorMessage(error, { 409: t('game.moveRejected') }))
       // 409: the shown board is stale (e.g. a move from another tab), reload it.
       if (isApiError(error) && error.status === 409) {
         void queryClient.invalidateQueries({ queryKey: detailKey })

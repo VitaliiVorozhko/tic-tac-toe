@@ -1,0 +1,71 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* A full-width ("block") Segmented gives every option the same width; "Перемоги" then got cut to "Перем…"
+   on a phone, although all four labels fit (280px of 343px). Share the width by content instead. */
+.filters :global(.ant-segmented-block .ant-segmented-item) {
+  flex: 1 1 auto;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  transition: opacity 0.2s ease;
+}
+
+/* A new filter is loading: the old list stays, dimmed, instead of jumping to a skeleton. */
+.stale {
+  opacity: 0.55;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dayTitle {
+  margin: 0;
+  font-family: var(--day-font);
+  font-size: var(--day-size);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-family: var(--day-font);
+  font-size: var(--day-size);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list {
+    transition: none;
+  }
+}

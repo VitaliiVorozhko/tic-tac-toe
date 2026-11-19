@@ -1,155 +1,183 @@
-import type { ReactNode } from 'react'
-import { PlusOutlined } from '@ant-design/icons'
-import { useQuery } from '@tanstack/react-query'
-import { Alert, Button, Card, Empty, Flex, Grid, Table, type TableColumnsType } from 'antd'
-import { Link, useNavigate, useSearchParams } from 'react-router'
-import { GameModeTag, GameResultTag, SideTag, gameQueries, type GameHistoryItem } from '@/entities/game'
-import { profileQueries, StatsSummary } from '@/entities/user'
+import type { CSSProperties } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { Alert, Button, Flex, Grid, Segmented, Skeleton, Typography } from 'antd'
+import { useTranslation } from 'react-i18next'
+import { Link, useSearchParams } from 'react-router'
+import {
+  MiniBoard,
+  gameQueries,
+  type Cell,
+  type GameHistoryItem,
+  type GameMode,
+  type GameResult,
+  type HistoryFilters,
+} from '@/entities/game'
+import { profileQueries } from '@/entities/user'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
-import { formatDateTime } from '@/shared/lib'
+import { formatDayMonth, getLocalDayKey } from '@/shared/i18n'
+import { useAppTheme } from '@/shared/theme'
 import { PageTitle } from '@/shared/ui'
+import { HistoryGameCard } from './HistoryGameCard'
+import styles from './HistoryPage.module.css'
+import { HistoryScore } from './HistoryScore'
 
-const DEFAULT_PAGE_SIZE = 10
-const MAX_PAGE_SIZE = 50
+const RESULTS: GameResult[] = ['Win', 'Loss', 'Draw']
+const MODES: GameMode[] = ['Hotseat', 'VsBot']
+const ALL = 'all'
+const EMPTY_BOARD: Cell[] = Array(9).fill(null)
 
-/** Mode and the side the user played. */
-function GameTags({ game }: { game: GameHistoryItem }) {
-  return (
-    <Flex wrap gap={4}>
-      <GameModeTag mode={game.mode} difficulty={game.botDifficulty} />
-      <SideTag symbol={game.ownerSymbol} />
-    </Flex>
-  )
+/** Filters live in the URL: they survive a reload and the Back button. Unknown values are ignored. */
+function useHistoryFilters(): [HistoryFilters, (next: HistoryFilters) => void] {
+  const [params, setParams] = useSearchParams()
+  const result = RESULTS.find((r) => r === params.get('result'))
+  const mode = MODES.find((m) => m === params.get('mode'))
+
+  const update = (next: HistoryFilters) => {
+    const search = new URLSearchParams()
+    if (next.result) search.set('result', next.result)
+    if (next.mode) search.set('mode', next.mode)
+    // replace: switching filters should not fill the Back button with every click.
+    setParams(search, { replace: true })
+  }
+
+  return [{ result, mode }, update]
 }
 
-/** On phones a separate "Game" column does not fit, so its tags go under the result. */
-const getColumns = (isMobile: boolean): TableColumnsType<GameHistoryItem> => [
-  {
-    title: 'Finished',
-    dataIndex: 'finishedAt',
-    render: (value: string) => formatDateTime(value),
-  },
-  {
-    title: 'Result',
-    dataIndex: 'result',
-    render: (_, game) =>
-      isMobile ? (
-        <Flex vertical align="flex-start" gap={4}>
-          <GameResultTag result={game.result} />
-          <GameTags game={game} />
-        </Flex>
-      ) : (
-        <GameResultTag result={game.result} />
-      ),
-  },
-  ...(isMobile
-    ? []
-    : [
-        {
-          title: 'Game',
-          key: 'game',
-          render: (_: unknown, game: GameHistoryItem) => <GameTags game={game} />,
-        },
-      ]),
-  {
-    title: 'Moves',
-    dataIndex: 'movesCount',
-    align: 'right',
-    responsive: ['sm'],
-  },
-  {
-    key: 'replay',
-    align: 'right',
-    render: (_, game) => (
-      <Link to={routes.historyGame(game.id)} onClick={(event) => event.stopPropagation()}>
-        Replay
-      </Link>
-    ),
-  },
-]
-
-/** Goes to the start screen, where the mode and difficulty are picked. */
-function StartGameLink({ children }: { children: ReactNode }) {
-  return (
-    <Link to={routes.game}>
-      <Button type="primary" icon={<PlusOutlined />}>
-        {children}
-      </Button>
-    </Link>
-  )
+interface DayGroup {
+  key: string
+  games: GameHistoryItem[]
 }
 
-function readPositiveInt(value: string | null, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
-  const parsed = Number(value)
-  return Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, max) : fallback
+/** The server sends games newest first, so consecutive games of one local day form one group. */
+function groupByDay(games: GameHistoryItem[]): DayGroup[] {
+  const groups: DayGroup[] = []
+  for (const game of games) {
+    const key = getLocalDayKey(game.finishedAt)
+    const last = groups.at(-1)
+    if (last?.key === key) last.games.push(game)
+    else groups.push({ key, games: [game] })
+  }
+  return groups
 }
 
 export function HistoryPage() {
-  // Pagination in the URL survives reloads and works with the Back button.
-  const [searchParams, setSearchParams] = useSearchParams()
-  const page = readPositiveInt(searchParams.get('page'), 1)
-  const pageSize = readPositiveInt(searchParams.get('pageSize'), DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
-  const navigate = useNavigate()
-  const isMobile = Grid.useBreakpoint().sm === false
+  const { t } = useTranslation()
+  const { displayFont, displayScale } = useAppTheme()
+  const isMobile = Grid.useBreakpoint().md === false
+  const [filters, setFilters] = useHistoryFilters()
+  const hasFilters = filters.result !== undefined || filters.mode !== undefined
 
-  const { data, error, isPending, isFetching, refetch } = useQuery(gameQueries.history(page, pageSize))
   const { data: profile } = useQuery(profileQueries.detail())
+  const history = useInfiniteQuery(gameQueries.history(filters))
+  const games = history.data?.pages.flatMap((page) => page.items) ?? []
+
+  const todayKey = getLocalDayKey(new Date())
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  const yesterdayKey = getLocalDayKey(yesterday)
+  const dayTitle = (group: DayGroup) =>
+    group.key === todayKey
+      ? t('history.today')
+      : group.key === yesterdayKey
+        ? t('history.yesterday')
+        : formatDayMonth(group.games[0].finishedAt)
+
+  const style = {
+    '--day-font': displayFont,
+    '--day-size': `${Math.round(20 * displayScale)}px`,
+  } as CSSProperties
 
   return (
-    <Flex vertical gap={20}>
-      <Flex wrap justify="space-between" align="center" gap={12}>
-        <PageTitle level={2} style={{ margin: 0 }}>
-          Games history
-        </PageTitle>
-        <StartGameLink>New game</StartGameLink>
-      </Flex>
+    <Flex vertical gap={20} style={style}>
+      <PageTitle level={2} style={{ margin: 0 }}>
+        {t('history.title')}
+      </PageTitle>
 
-      {profile && profile.stats.gamesPlayed > 0 && (
-        <Card size="small">
-          <StatsSummary stats={profile.stats} showWinRate />
-        </Card>
+      {profile && profile.stats.gamesPlayed > 0 && <HistoryScore stats={profile.stats} />}
+
+      {(games.length > 0 || hasFilters) && (
+        <div className={styles.filters}>
+          <Segmented<GameResult | typeof ALL>
+            block={isMobile}
+            aria-label={t('history.filters.resultLabel')}
+            value={filters.result ?? ALL}
+            onChange={(value) => setFilters({ ...filters, result: value === ALL ? undefined : value })}
+            options={[
+              { value: ALL, label: t('history.filters.result.all') },
+              ...RESULTS.map((result) => ({ value: result, label: t(`history.filters.result.${result}`) })),
+            ]}
+            style={isMobile ? { width: '100%' } : undefined}
+          />
+          <Segmented<GameMode | typeof ALL>
+            block={isMobile}
+            aria-label={t('history.filters.modeLabel')}
+            value={filters.mode ?? ALL}
+            onChange={(value) => setFilters({ ...filters, mode: value === ALL ? undefined : value })}
+            options={[
+              { value: ALL, label: t('history.filters.mode.all') },
+              ...MODES.map((mode) => ({ value: mode, label: t(`history.filters.mode.${mode}`) })),
+            ]}
+            style={isMobile ? { width: '100%' } : undefined}
+          />
+        </div>
       )}
 
-      {error && (
+      {history.error && (
         <Alert
           type="error"
           showIcon
-          title={getErrorMessage(error)}
-          action={<Button size="small" onClick={() => refetch()}>Retry</Button>}
+          title={getErrorMessage(history.error)}
+          action={
+            <Button size="small" onClick={() => history.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
         />
       )}
 
-      <Card styles={{ body: { padding: 0 } }} style={{ overflow: 'hidden' }}>
-        <Table<GameHistoryItem>
-          rowKey="id"
-          columns={getColumns(isMobile)}
-          dataSource={data?.items}
-          loading={isPending || isFetching}
-          onRow={(game) => ({
-            onClick: () => navigate(routes.historyGame(game.id)),
-            style: { cursor: 'pointer' },
-          })}
-          pagination={{
-            current: page,
-            pageSize,
-            total: data?.totalCount ?? 0,
-            showSizeChanger: true,
-            pageSizeOptions: [10, 20, 50],
-            hideOnSinglePage: true,
-            style: { paddingInline: 16 },
-            onChange: (nextPage, nextPageSize) =>
-              setSearchParams({ page: String(nextPageSize === pageSize ? nextPage : 1), pageSize: String(nextPageSize) }),
-          }}
-          locale={{
-            emptyText: (
-              <Empty description="No finished games yet" style={{ padding: '24px 0' }}>
-                <StartGameLink>Play your first game</StartGameLink>
-              </Empty>
-            ),
-          }}
-        />
-      </Card>
+      {history.isPending ? (
+        <Skeleton active paragraph={{ rows: 6 }} />
+      ) : games.length === 0 && !history.error ? (
+        <div className={styles.empty}>
+          {hasFilters ? (
+            <>
+              <Typography.Text type="secondary">{t('history.filteredEmpty')}</Typography.Text>
+              <Button onClick={() => setFilters({})}>{t('history.resetFilters')}</Button>
+            </>
+          ) : (
+            <>
+              <MiniBoard board={EMPTY_BOARD} size={96} />
+              <h3 className={styles.emptyTitle}>{t('history.emptyTitle')}</h3>
+              <Typography.Text type="secondary">{t('history.emptyText')}</Typography.Text>
+              <Link to={routes.game}>
+                <Button type="primary">{t('history.startGame')}</Button>
+              </Link>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className={`${styles.list} ${history.isPlaceholderData ? styles.stale : ''}`}>
+          {groupByDay(games).map((group) => (
+            <section key={group.key} className={styles.day} aria-label={dayTitle(group)}>
+              <h3 className={styles.dayTitle}>{dayTitle(group)}</h3>
+              <div className={styles.cards}>
+                {group.games.map((game) => (
+                  <HistoryGameCard key={game.id} game={game} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {history.hasNextPage && (
+        <Flex justify="center">
+          <Button size="large" loading={history.isFetchingNextPage} onClick={() => history.fetchNextPage()}>
+            {t('history.showMore')}
+          </Button>
+        </Flex>
+      )}
     </Flex>
   )
 }

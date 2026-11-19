@@ -5,7 +5,7 @@ move-by-move replay and a profile with statistics.
 
 ## Tech stack
 
-- **Frontend:** React 19, TypeScript, Vite, Ant Design 6, React Router, TanStack Query, Feature-Sliced Design
+- **Frontend:** React 19, TypeScript, Vite, Ant Design 6, React Router, TanStack Query, react-i18next, Feature-Sliced Design
 - **Backend:** .NET 10 Web API, Entity Framework Core 10 (Npgsql), xUnit
 - **Database:** PostgreSQL 17 (Docker)
 - **Auth:** JWT (Bearer), passwords hashed with ASP.NET Core `PasswordHasher` (PBKDF2)
@@ -23,10 +23,14 @@ move-by-move replay and a profile with statistics.
     **Hard** (minimax, never loses).
 
   All game rules and the bot run on the server; the client only shows the state returned by the API.
-- **Games history:** finished games with result, mode, side and date, paginated; any game can be replayed
-  move by move.
+- **Games history:** finished games as cards with a thumbnail of the final board, grouped by day, with result
+  and mode filters (applied on the server) and "Show more" paging; any game can be replayed move by move.
 - **Profile:** username, display name (editable), statistics: games played, wins, losses, draws, win rate,
   in total and separately for two-player and bot games.
+- **Languages:** English and Ukrainian, switched in the header. The first language comes from the browser;
+  an explicit choice is remembered. Ant Design texts and date formats follow the language, and API errors are
+  shown as translated messages chosen by HTTP status. Texts live in `frontend/src/shared/i18n/locales`;
+  the Ukrainian file is typed against the English one, so a missing key fails the build.
 
 ## Quick start
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { theme } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 export const TAB_BAR_HEIGHT = 64
@@ -11,11 +12,12 @@ interface MobileTabBarProps {
 
 /** Bottom navigation for phones, where a top menu would collapse into an overflow button. */
 export function MobileTabBar({ items, selectedPath }: MobileTabBarProps) {
+  const { t } = useTranslation()
   const { token } = theme.useToken()
 
   return (
     <nav
-      aria-label="Main"
+      aria-label={t('nav.label')}
       style={{
         position: 'fixed',
         insetInline: 0,

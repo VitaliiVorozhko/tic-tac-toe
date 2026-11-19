@@ -61,7 +61,7 @@ public class GameSessionConfiguration : IEntityTypeConfiguration<GameSession>
             .HasForeignKey(g => g.OwnerId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Serves the history query: user's games, newest first.
-        builder.HasIndex(g => new { g.OwnerId, g.CreatedAt });
+        // Serves the history query: the user's finished games, newest finished first.
+        builder.HasIndex(g => new { g.OwnerId, g.FinishedAt });
     }
 }

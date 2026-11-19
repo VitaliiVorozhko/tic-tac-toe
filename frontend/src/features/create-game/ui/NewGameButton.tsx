@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { PlusOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App, Button, type ButtonProps } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import {
   BOT_THINKING_MS,
@@ -24,7 +25,8 @@ interface NewGameButtonProps {
   children?: ReactNode
 }
 
-export function NewGameButton({ setup, type = 'primary', size, block, children = 'New game' }: NewGameButtonProps) {
+export function NewGameButton({ setup, type = 'primary', size, block, children }: NewGameButtonProps) {
+  const { t } = useTranslation()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { message } = App.useApp()
@@ -63,7 +65,7 @@ export function NewGameButton({ setup, type = 'primary', size, block, children =
       loading={createGame.isPending}
       onClick={() => createGame.mutate(setup)}
     >
-      {children}
+      {children ?? t('game.newGame')}
     </Button>
   )
 }

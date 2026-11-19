@@ -69,7 +69,7 @@ namespace TicTacToe.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("OwnerId", "CreatedAt");
+                    b.HasIndex("OwnerId", "FinishedAt");
 
                     b.ToTable("GameSessions", t =>
                         {

@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Card, Col, Flex, Grid, Row, Typography } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { Board, type Cell } from '@/entities/game'
+import { LanguageSwitcher } from '@/features/switch-language'
 import { ThemeSwitcher } from '@/features/switch-theme'
 import { SoundToggle } from '@/features/toggle-sound'
 import { Brand, PageTitle } from '@/shared/ui'
@@ -17,6 +19,7 @@ interface AuthLayoutProps {
 
 /** Shell for the login and registration pages: a glimpse of the game next to the form. */
 export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
+  const { t } = useTranslation()
   const isMobile = Grid.useBreakpoint().md === false
 
   return (
@@ -31,6 +34,7 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
     >
       <Flex justify="flex-end" gap={4}>
         <SoundToggle />
+        <LanguageSwitcher />
         <ThemeSwitcher />
       </Flex>
 
@@ -42,7 +46,7 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
               <Flex vertical gap={24} align="flex-start">
                 <Brand size={40} />
                 <Typography.Paragraph type="secondary" style={{ fontSize: 17, margin: 0, maxWidth: 380 }}>
-                  Two players, one screen. Your games, replays and statistics are saved to your account.
+                  {t('auth.tagline')}
                 </Typography.Paragraph>
                 <Board board={SAMPLE_BOARD} winningLine={SAMPLE_LINE} size="small" />
               </Flex>

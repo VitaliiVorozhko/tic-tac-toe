@@ -16,16 +16,18 @@ import {
   Typography,
   theme,
 } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getWinRate, profileQueries, StatsSummary, type ProfileStats } from '@/entities/user'
 import { EditDisplayNameForm } from '@/features/edit-profile'
 import { getErrorMessage } from '@/shared/api'
 import { routes } from '@/shared/config'
-import { formatDate } from '@/shared/lib'
+import { formatDate } from '@/shared/i18n'
 import { useAppTheme } from '@/shared/theme'
 import { PageTitle } from '@/shared/ui'
 
 export function ProfilePage() {
+  const { t } = useTranslation()
   const { token } = theme.useToken()
   const { displayFont } = useAppTheme()
   const { data: profile, error, isPending, refetch } = useQuery(profileQueries.detail())
@@ -36,9 +38,9 @@ export function ProfilePage() {
     return (
       <Result
         status="error"
-        title="Could not load the profile"
+        title={t('profile.loadFailed')}
         subTitle={getErrorMessage(error)}
-        extra={<Button onClick={() => refetch()}>Try again</Button>}
+        extra={<Button onClick={() => refetch()}>{t('common.tryAgain')}</Button>}
       />
     )
   }
@@ -46,7 +48,7 @@ export function ProfilePage() {
   return (
     <Flex vertical gap={20}>
       <PageTitle level={2} style={{ margin: 0 }}>
-        Profile
+        {t('profile.title')}
       </PageTitle>
 
       <Row gutter={[20, 20]}>
@@ -66,14 +68,14 @@ export function ProfilePage() {
                 {profile.displayName.charAt(0).toUpperCase()}
               </Avatar>
               <div style={{ minWidth: 0 }}>
-                <Typography.Title level={4} ellipsis style={{ margin: 0 }}>
+                <Typography.Title level={4} ellipsis={{ tooltip: profile.displayName }} style={{ margin: 0 }}>
                   {profile.displayName}
                 </Typography.Title>
                 <Typography.Text type="secondary">@{profile.username}</Typography.Text>
               </div>
             </Flex>
             <Descriptions column={1} size="small" style={{ marginBottom: 16 }}>
-              <Descriptions.Item label="Member since">{formatDate(profile.createdAt)}</Descriptions.Item>
+              <Descriptions.Item label={t('profile.memberSince')}>{formatDate(profile.createdAt)}</Descriptions.Item>
             </Descriptions>
             <EditDisplayNameForm displayName={profile.displayName} />
           </Card>
@@ -81,8 +83,8 @@ export function ProfilePage() {
 
         <Col xs={24} lg={14}>
           <Card
-            title="Statistics"
-            extra={<Link to={routes.history}>View history</Link>}
+            title={t('profile.statistics')}
+            extra={<Link to={routes.history}>{t('profile.viewHistory')}</Link>}
             style={{ height: '100%' }}
           >
             <Flex wrap align="center" gap="24px 40px">
@@ -94,7 +96,7 @@ export function ProfilePage() {
                 format={(percent) => (
                   <Flex vertical align="center">
                     <span style={{ fontSize: 26, fontWeight: 700 }}>{percent}%</span>
-                    <span style={{ fontSize: 13, color: token.colorTextSecondary }}>win rate</span>
+                    <span style={{ fontSize: 13, color: token.colorTextSecondary }}>{t('stats.winRateShort')}</span>
                   </Flex>
                 )}
               />
@@ -103,18 +105,18 @@ export function ProfilePage() {
               </div>
             </Flex>
             <Divider titlePlacement="start" plain>
-              By mode
+              {t('profile.byMode')}
             </Divider>
             <Row gutter={[24, 20]}>
               <Col xs={24} sm={12}>
-                <ModeStats icon={<TeamOutlined />} title="Two players" stats={profile.statsByMode.hotseat} />
+                <ModeStats icon={<TeamOutlined />} title={t('game.modes.Hotseat')} stats={profile.statsByMode.hotseat} />
               </Col>
               <Col xs={24} sm={12}>
-                <ModeStats icon={<RobotOutlined />} title="Vs bot" stats={profile.statsByMode.vsBot} />
+                <ModeStats icon={<RobotOutlined />} title={t('game.modes.VsBot')} stats={profile.statsByMode.vsBot} />
               </Col>
             </Row>
             <Typography.Paragraph type="secondary" style={{ marginTop: 20, marginBottom: 0 }}>
-              Results are counted for the side you played in each finished game (X or O).
+              {t('profile.sideNote')}
             </Typography.Paragraph>
           </Card>
         </Col>
@@ -124,6 +126,7 @@ export function ProfilePage() {
 }
 
 function ModeStats({ icon, title, stats }: { icon: ReactNode; title: string; stats: ProfileStats }) {
+  const { t } = useTranslation()
   return (
     <Flex vertical gap={8}>
       <Typography.Text strong>
@@ -131,7 +134,7 @@ function ModeStats({ icon, title, stats }: { icon: ReactNode; title: string; sta
         {stats.gamesPlayed > 0 && (
           <Typography.Text type="secondary" style={{ fontWeight: 'normal' }}>
             {' '}
-            · {getWinRate(stats)}% win rate
+            · {t('stats.modeWinRate', { rate: getWinRate(stats) })}
           </Typography.Text>
         )}
       </Typography.Text>

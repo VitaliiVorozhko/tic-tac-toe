@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using TicTacToe.Api.Common;
 using TicTacToe.Api.Data;
 using TicTacToe.Api.Domain;
+using TicTacToe.Api.Domain.Entities;
 using TicTacToe.Api.Domain.Enums;
 
 namespace TicTacToe.Api.Features.History;
@@ -13,14 +14,20 @@ public class HistoryService(AppDbContext db)
         HistoryQuery query,
         CancellationToken ct)
     {
-        var finishedGames = db.GameSessions
-            .AsNoTracking()
-            .Where(g => g.OwnerId == userId && g.Status != GameStatus.InProgress);
+        var finishedGames = HistoryFilters.Apply(
+            db.GameSessions
+                .AsNoTracking()
+                .Where(g => g.OwnerId == userId && g.Status != GameStatus.InProgress),
+            query);
 
+        // The count is for the same filters, so the client knows whether there is more to load.
         var totalCount = await finishedGames.CountAsync(ct);
 
         var rows = await finishedGames
-            .OrderByDescending(g => g.CreatedAt)
+            // Newest finished first: the client groups games by the day they were finished.
+            // Id breaks ties, so pages never overlap or skip a game with the same timestamp.
+            .OrderByDescending(g => g.FinishedAt)
+            .ThenByDescending(g => g.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
             .Select(g => new
@@ -30,13 +37,14 @@ public class HistoryService(AppDbContext db)
                 g.BotDifficulty,
                 g.OwnerSymbol,
                 g.Status,
+                g.Board,
                 MovesCount = g.Moves.Count,
                 g.CreatedAt,
                 g.FinishedAt
             })
             .ToListAsync(ct);
 
-        // ResultForOwner cannot be translated to SQL.
+        // ResultForOwner and FindWinningLine cannot be translated to SQL.
         var items = rows
             .Select(r => new GameHistoryItemDto(
                 r.Id,
@@ -45,6 +53,8 @@ public class HistoryService(AppDbContext db)
                 r.OwnerSymbol,
                 r.Status,
                 GameRules.ResultForOwner(r.Status, r.OwnerSymbol)!.Value,
+                r.Board.Select(c => c == GameSession.EmptyCell ? null : c.ToString()).ToArray(),
+                GameRules.FindWinningLine(r.Board),
                 r.MovesCount,
                 r.CreatedAt,
                 r.FinishedAt!.Value))

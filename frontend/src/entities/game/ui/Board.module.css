@@ -321,3 +321,12 @@
     transform: none;
   }
 }
+
+/* Marks drawn outside the board (side picker, mini boards) follow the same rule. */
+@media (prefers-reduced-motion: reduce) {
+  .mark,
+  .mark * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

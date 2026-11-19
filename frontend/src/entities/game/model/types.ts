@@ -43,6 +43,9 @@ export interface GameHistoryItem {
   ownerSymbol: PlayerSymbol
   status: GameStatus
   result: GameResult
+  /** The final position, for the thumbnail. */
+  board: Cell[]
+  winningLine: number[] | null
   movesCount: number
   createdAt: string
   finishedAt: string
@@ -57,3 +60,9 @@ export interface PagedResult<T> {
 
 /** What the player picks before a game starts. */
 export type GameSetup = ({ mode: 'Hotseat' } | { mode: 'VsBot'; difficulty: BotDifficulty }) & { side: SideChoice }
+
+/** History filters; an omitted field means "all". */
+export interface HistoryFilters {
+  result?: GameResult
+  mode?: GameMode
+}

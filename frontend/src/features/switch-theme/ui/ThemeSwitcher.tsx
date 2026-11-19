@@ -1,29 +1,27 @@
+import type { ReactNode } from 'react'
 import { DesktopOutlined, MoonOutlined, SunOutlined } from '@ant-design/icons'
-import { Button, Dropdown, type MenuProps } from 'antd'
-import {
-  appThemes,
-  setThemePreference,
-  useResolvedThemeId,
-  useThemePreference,
-  type ThemePreference,
-} from '@/shared/theme'
+import { Button, Dropdown } from 'antd'
+import { useTranslation } from 'react-i18next'
+import { setThemePreference, useResolvedThemeId, useThemePreference, type ThemePreference } from '@/shared/theme'
 
-const items: MenuProps['items'] = [
-  { key: 'system', icon: <DesktopOutlined />, label: 'Match system' },
-  { key: 'notebook', icon: <SunOutlined />, label: 'Notebook (light)' },
-  { key: 'evening', icon: <MoonOutlined />, label: 'Evening (dark)' },
+const OPTIONS: { key: ThemePreference; icon: ReactNode }[] = [
+  { key: 'system', icon: <DesktopOutlined /> },
+  { key: 'notebook', icon: <SunOutlined /> },
+  { key: 'evening', icon: <MoonOutlined /> },
 ]
 
 export function ThemeSwitcher() {
+  const { t } = useTranslation()
   const preference = useThemePreference()
   const resolved = useResolvedThemeId()
-  const current = appThemes[resolved].label + (preference === 'system' ? ', matching system' : '')
+  const name = t(`header.themeNames.${resolved}`)
+  const label = preference === 'system' ? t('header.themeSystem', { name }) : t('header.theme', { name })
 
   return (
     <Dropdown
       trigger={['click']}
       menu={{
-        items,
+        items: OPTIONS.map(({ key, icon }) => ({ key, icon, label: t(`header.themeOptions.${key}`) })),
         selectable: true,
         selectedKeys: [preference],
         onClick: ({ key }) => setThemePreference(key as ThemePreference),
@@ -33,8 +31,8 @@ export function ThemeSwitcher() {
         type="text"
         shape="circle"
         icon={resolved === 'evening' ? <MoonOutlined /> : <SunOutlined />}
-        aria-label={`Theme: ${current}`}
-        title={`Theme: ${current}`}
+        aria-label={label}
+        title={label}
       />
     </Dropdown>
   )

@@ -19,7 +19,6 @@ export interface BoardStyle {
 
 export interface AppTheme {
   id: ThemeId
-  label: string
   isDark: boolean
   displayFont: string
   /** Handwritten fonts look smaller at the same size. */
@@ -38,7 +37,6 @@ const notebookGrid = '#D9E3EE'
 
 export const notebookTheme: AppTheme = {
   id: 'notebook',
-  label: 'Notebook',
   isDark: false,
   displayFont: CAVEAT,
   displayScale: 1.3,
@@ -92,7 +90,6 @@ const eveningBase = '#211E2E'
 
 export const eveningTheme: AppTheme = {
   id: 'evening',
-  label: 'Evening',
   isDark: true,
   displayFont: COMFORTAA,
   displayScale: 0.9,

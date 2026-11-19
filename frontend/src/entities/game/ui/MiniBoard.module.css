@@ -1,0 +1,104 @@
+/* A small static picture of a finished game: the same marks as the board, no buttons, no animations. */
+.mini {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  box-sizing: border-box;
+  width: var(--mini-size);
+  height: var(--mini-size);
+  flex-shrink: 0;
+  font-family: var(--board-font);
+  line-height: 1;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* Notebook: three pen lines each way on squared paper, like a game drawn in the margin. */
+.notebook {
+  padding: 6%;
+}
+
+.notebook .cell:not(:nth-child(3n)) {
+  border-right: 1.5px solid var(--board-line);
+}
+
+.notebook .cell:nth-child(-n + 6) {
+  border-bottom: 1.5px solid var(--board-line);
+}
+
+.notebook .cell {
+  font-size: calc(var(--mini-size) * 0.28);
+}
+
+/* Evening: nine tiny cushions. */
+.cushion {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--board-frame-bg);
+  border: 1px solid var(--board-frame-border);
+}
+
+.cushion .cell {
+  border-radius: 6px;
+  background: var(--board-cell-bg);
+  font-size: calc(var(--mini-size) * 0.17);
+  font-weight: 700;
+}
+
+/* The pen marks keep their stroke width relative to the cell, so they stay readable when small. */
+.notebook :global(svg) {
+  width: 78%;
+  height: 78%;
+}
+
+.line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.notebook .line {
+  /* The line spans the cells, not the paper margin around them. */
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+}
+
+.cushion .line {
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+}
+
+.line line {
+  stroke-linecap: round;
+}
+
+.notebook .line line {
+  stroke: currentColor;
+  stroke-width: 0.09;
+  opacity: 0.85;
+}
+
+.cushion .line line {
+  stroke: var(--board-win-border);
+  stroke-width: 0.08;
+}
+
+.x {
+  color: var(--board-x);
+}
+
+.o {
+  color: var(--board-o);
+}

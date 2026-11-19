@@ -1,9 +1,10 @@
 import { LockOutlined, SmileOutlined, UserOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Alert, Button, Form, Input } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { sessionApi, sessionQueries, startSession } from '@/entities/session'
 import { getErrorMessage, isApiError } from '@/shared/api'
-import { applyServerFieldErrors } from '@/shared/lib'
+import { applyServerFieldErrors, useRevalidateOnLanguageChange } from '@/shared/lib'
 
 interface RegisterFormValues {
   username: string
@@ -15,9 +16,13 @@ interface RegisterFormValues {
 // Mirrors backend validation for faster feedback; the server validates anyway.
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,32}$/
 const PASSWORD_MIN_LENGTH = 8
+const PASSWORD_MAX_LENGTH = 100
+const DISPLAY_NAME_MAX_LENGTH = 64
 
 export function RegisterForm() {
+  const { t } = useTranslation()
   const [form] = Form.useForm<RegisterFormValues>()
+  useRevalidateOnLanguageChange(form)
   const queryClient = useQueryClient()
 
   const register = useMutation({
@@ -27,11 +32,17 @@ export function RegisterForm() {
       startSession(response)
     },
     onError: (error) => {
+      // The only conflict on registration is a taken username.
       if (isApiError(error) && error.status === 409) {
-        form.setFields([{ name: 'username', errors: [error.message] }])
+        form.setFields([{ name: 'username', errors: [t('auth.register.usernameTaken')] }])
         return
       }
-      applyServerFieldErrors(form, error)
+      // Same rules as the fields below, so the same texts.
+      applyServerFieldErrors(form, error, {
+        username: t('auth.register.usernameRule'),
+        password: t('auth.register.passwordRule', { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH }),
+        displayName: t('displayName.max', { count: DISPLAY_NAME_MAX_LENGTH }),
+      })
     },
   })
 
@@ -52,49 +63,49 @@ export function RegisterForm() {
       )}
 
       <Form.Item
-        label="Username"
+        label={t('auth.username')}
         name="username"
-        extra="3-32 characters: latin letters, digits or underscore. Used to log in."
+        extra={t('auth.register.usernameHint')}
         rules={[
-          { required: true, message: 'Choose a username' },
-          { pattern: USERNAME_PATTERN, message: 'Use 3-32 latin letters, digits or underscore' },
+          { required: true, message: t('auth.register.usernameRequired') },
+          { pattern: USERNAME_PATTERN, message: t('auth.register.usernameRule') },
         ]}
       >
         <Input prefix={<UserOutlined />} autoComplete="username" autoFocus />
       </Form.Item>
 
       <Form.Item
-        label="Display name"
+        label={t('displayName.label')}
         name="displayName"
-        extra="Shown in the app. Defaults to your username."
-        rules={[{ max: 64, message: 'At most 64 characters' }]}
+        extra={t('auth.register.displayNameHint')}
+        rules={[{ max: DISPLAY_NAME_MAX_LENGTH, message: t('displayName.max', { count: DISPLAY_NAME_MAX_LENGTH }) }]}
       >
         <Input prefix={<SmileOutlined />} autoComplete="nickname" />
       </Form.Item>
 
       <Form.Item
-        label="Password"
+        label={t('auth.password')}
         name="password"
         rules={[
-          { required: true, message: 'Choose a password' },
-          { min: PASSWORD_MIN_LENGTH, message: `At least ${PASSWORD_MIN_LENGTH} characters` },
-          { max: 100, message: 'At most 100 characters' },
+          { required: true, message: t('auth.register.passwordRequired') },
+          { min: PASSWORD_MIN_LENGTH, message: t('auth.register.passwordMin', { count: PASSWORD_MIN_LENGTH }) },
+          { max: PASSWORD_MAX_LENGTH, message: t('auth.register.passwordMax', { count: PASSWORD_MAX_LENGTH }) },
         ]}
       >
         <Input.Password prefix={<LockOutlined />} autoComplete="new-password" />
       </Form.Item>
 
       <Form.Item
-        label="Confirm password"
+        label={t('auth.register.confirmPassword')}
         name="confirmPassword"
         dependencies={['password']}
         rules={[
-          { required: true, message: 'Repeat the password' },
+          { required: true, message: t('auth.register.confirmRequired') },
           ({ getFieldValue }) => ({
             validator: (_, value) =>
               !value || getFieldValue('password') === value
                 ? Promise.resolve()
-                : Promise.reject(new Error('Passwords do not match')),
+                : Promise.reject(new Error(t('auth.register.passwordsDoNotMatch'))),
           }),
         ]}
       >
@@ -102,7 +113,7 @@ export function RegisterForm() {
       </Form.Item>
 
       <Button type="primary" htmlType="submit" block loading={register.isPending}>
-        Create account
+        {t('auth.register.submit')}
       </Button>
     </Form>
   )

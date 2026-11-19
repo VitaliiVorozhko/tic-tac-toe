@@ -1,7 +1,10 @@
 import { useEffect, type ReactNode } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { App as AntApp, ConfigProvider } from 'antd'
+import enUS from 'antd/locale/en_US'
+import ukUA from 'antd/locale/uk_UA'
 import { queryClient, tokenStorage } from '@/shared/api'
+import { useLanguage, type Language } from '@/shared/i18n'
 import { useButtonClickSound } from '@/shared/sound'
 import { AppThemeContext, appThemes, useResolvedThemeId, type AppTheme } from '@/shared/theme'
 
@@ -9,16 +12,20 @@ interface AppProvidersProps {
   children: ReactNode
 }
 
+/** Texts inside Ant Design itself: pagination, empty tables, "Cancel" in popups and so on. */
+const ANTD_LOCALES = { en: enUS, uk: ukUA } satisfies Record<Language, unknown>
+
 export function AppProviders({ children }: AppProvidersProps) {
   useClearCacheOnLogout()
   useButtonClickSound()
   const theme = appThemes[useResolvedThemeId()]
   usePageBackground(theme)
+  const language = useLanguage()
 
   return (
     <QueryClientProvider client={queryClient}>
       <AppThemeContext.Provider value={theme}>
-        <ConfigProvider theme={theme.antd}>
+        <ConfigProvider theme={theme.antd} locale={ANTD_LOCALES[language]}>
           <AntApp>{children}</AntApp>
         </ConfigProvider>
       </AppThemeContext.Provider>

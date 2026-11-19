@@ -1,3 +1,5 @@
+import { i18n } from '@/shared/i18n'
+
 /** RFC 9457 ProblemDetails returned by the backend. */
 interface ProblemDetails {
   title?: string
@@ -40,8 +42,38 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError
 }
 
-export function getErrorMessage(error: unknown): string {
-  if (isApiError(error)) return error.message
-  if (error instanceof TypeError) return 'Cannot reach the server. Check your connection and try again.'
-  return 'Something went wrong. Please try again.'
+/** Texts for specific statuses on a specific screen, e.g. { 401: 'Invalid username or password.' } on login. */
+export type ErrorMessageOverrides = Partial<Record<number, string>>
+
+/**
+ * A message for the user in the current language. The backend's own text (error.message) is English
+ * and is never shown: the message comes from the HTTP status, made more specific by the screen
+ * that knows what the request was (`overrides`).
+ */
+export function getErrorMessage(error: unknown, overrides: ErrorMessageOverrides = {}): string {
+  if (isApiError(error)) {
+    const override = overrides[error.status]
+    if (override) return override
+    if (error.status >= 500) return i18n.t('errors.server')
+
+    switch (error.status) {
+      case 400:
+        return i18n.t('errors.badRequest')
+      case 401:
+        return i18n.t('errors.unauthorized')
+      case 403:
+        return i18n.t('errors.forbidden')
+      case 404:
+        return i18n.t('errors.notFound')
+      case 409:
+        return i18n.t('errors.conflict')
+      case 429:
+        return i18n.t('errors.tooManyRequests')
+      default:
+        return i18n.t('errors.unknown')
+    }
+  }
+  // fetch() rejects with a TypeError when the server cannot be reached at all.
+  if (error instanceof TypeError) return i18n.t('errors.network')
+  return i18n.t('errors.unknown')
 }

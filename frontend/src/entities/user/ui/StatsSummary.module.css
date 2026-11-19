@@ -1,0 +1,52 @@
+/* The numbers sit in a grid sized by the space the block actually has (a container query, not the screen width):
+   one row when every column fits its widest label, otherwise two columns. With flex-wrap the last number
+   dropped alone onto a new line once the labels got longer (in Ukrainian).
+   Thresholds = columns x widest label + gaps, measured with the Ukrainian texts (the longer ones):
+   "Перемоги" ~71px, "Частка перемог" ~111px. */
+.root {
+  container-type: inline-size;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+/* With an odd count the last number (the win rate) takes the whole row instead of hanging alone in a column. */
+.grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.default {
+  --gap: 16px 24px;
+}
+
+.small {
+  --gap: 8px 16px;
+}
+
+/* 4 x 71 + 3 x 16 = 332 */
+@container (min-width: 340px) {
+  .small.count4 .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 4 x 71 + 3 x 24 = 356 */
+@container (min-width: 360px) {
+  .default.count4 .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* 5 x 111 + 4 x 24 = 651 */
+@container (min-width: 660px) {
+  .count5 .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .count5 .grid > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
